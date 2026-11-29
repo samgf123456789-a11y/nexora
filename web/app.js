@@ -417,7 +417,7 @@
     const lista = ordenar(filtrar(abertas(), f), f.ordem);
     const opt = (v, t, sel) => `<option value="${esc(v)}"${sel === v ? " selected" : ""}>${esc(t)}</option>`;
     return cabecalho("Radar de oportunidades", "Todas as compras que estão aceitando proposta agora. Filtre pelo que a sua empresa vende.",
-      `<button class="btn" data-acao="csv" data-fonte="radar">Baixar CSV</button>`) + `
+      `<button class="btn" data-acao="csv" data-fonte="radar">Baixar CSV</button> <button class="btn" data-acao="imprimir">Imprimir ou salvar em PDF</button>`) + `
     <form class="card filters" id="filtros" aria-label="Filtros">
       <div class="field"><label for="f-q">Buscar</label><input id="f-q" name="q" value="${esc(f.q)}" placeholder="produto, órgão ou cidade"></div>
       <div class="field"><label for="f-uf">Estado</label><select id="f-uf" name="uf">${opt("", "Todos", f.uf)}${UFS.map((u) => opt(u, u, f.uf)).join("")}</select></div>
@@ -491,7 +491,7 @@
         ${blocoPrecos(q)}
         <section class="card"><h2>Compras com “${esc(q)}”</h2>${ordenar(lista, "recentes").slice(0, 30).map(itemOpp).join("")}</section>`
         : `<div class="card"><h2>Nenhuma compra encontrada para “${esc(q)}”</h2>
-            <p class="muted" style="margin:8px 0 0;max-width:70ch">Isso não quer dizer que ninguém compre isso. Quer dizer que o produto não está na base que A Ferramenta Licitações carregou até agora${S.buscaCat ? " (ou não está na categoria escolhida)" : ""}. Você pode:</p>
+            <p class="muted" style="margin:8px 0 0;max-width:70ch">Isso não quer dizer que ninguém compre isso. Quer dizer que o produto não está na base que a Ferramenta Licitações carregou até agora${S.buscaCat ? " (ou não está na categoria escolhida)" : ""}. Você pode:</p>
             <ul class="muted" style="margin:8px 0 0;padding-left:20px">
               <li>tentar um termo mais simples, no singular ou sem acento (“cadeira”, “papel”, “medicamento”);</li>
               ${S.buscaCat ? '<li>escolher “Todas as categorias” no filtro acima;</li>' : ""}
@@ -524,31 +524,6 @@
       <h2>Ainda não tem empresa?</h2>
       <p class="muted" style="margin:6px 0 0;max-width:70ch">Para fornecer ao governo é preciso ter CNPJ, e o MEI também pode participar de compras públicas. Use esta pesquisa para medir a demanda antes de abrir a empresa. As regras mudam de edital para edital, então confira sempre as exigências no documento original.</p>
     </section>`;
-  }
-
-  function vRelatorios() {
-    const dias = Number(S.relDias || 30);
-    const ab = abertas().filter((o) => { const d = diasAte(o.data_encerramento_proposta); return d !== null && d <= dias; });
-    const topValor = ordenar(ab, "valor").slice(0, 8);
-    const ehEmpresa = S.perfil.tipo === "empresa";
-    return cabecalho("Relatórios", `Resumo das oportunidades que encerram nos próximos ${dias} dias.`,
-      `<button class="btn" data-acao="csv" data-fonte="relatorio">Baixar CSV</button> <button class="btn primary" data-acao="imprimir">Imprimir ou salvar em PDF</button>`) + `
-    <div class="card no-print" style="margin-bottom:16px;display:flex;gap:12px;align-items:end;flex-wrap:wrap">
-      <div class="field"><label for="r-dias">Período</label><select id="r-dias">${[7, 15, 30, 60].map((d) => `<option value="${d}"${d === dias ? " selected" : ""}>Próximos ${d} dias</option>`).join("")}</select></div>
-      ${ehEmpresa ? `<p class="muted small" style="margin:0">Relatório de <b>${esc(S.perfil.razao || "sua empresa")}</b></p>` : '<p class="muted small" style="margin:0">Dica: cadastre o perfil da sua empresa em Minha conta para destacar o que combina com você.</p>'}
-    </div>
-    <section class="grid kpis">
-      <div class="card kpi"><div class="l">Oportunidades no período</div><div class="v">${ab.length}</div></div>
-      <div class="card kpi"><div class="l">Valor estimado</div><div class="v">${brlCurto(soma(ab, (o) => o.valor_estimado))}</div></div>
-      <div class="card kpi"><div class="l">Valor mediano</div><div class="v">${brlCurto(mediana(ab.map((o) => Number(o.valor_estimado)).filter((v) => v > 0)))}</div></div>
-      <div class="card kpi"><div class="l">Pregões eletrônicos</div><div class="v">${ab.filter((o) => o.modalidade_id === 6).length}</div></div>
-    </section>
-    <section class="grid two" style="margin-top:16px">
-      <div class="card"><h2>Por categoria</h2>${barras(contar(ab, "categoria"), (k) => CATEGORIAS[k] || k)}</div>
-      <div class="card"><h2>Por estado</h2>${barras(porEstado(ab), rotuloUF)}</div>
-    </section>
-    <section class="card" style="margin-top:16px"><h2>Maiores oportunidades do período</h2>${topValor.length ? topValor.map(itemOpp).join("") : '<p class="empty">Sem oportunidades neste período.</p>'}</section>
-    <p class="muted small" style="margin-top:14px">Fonte: ${esc(S.fonte || "PNCP")}${S.geradoEm ? " · atualizado em " + esc(dataHoraBR(S.geradoEm)) : ""}. Confirme sempre as informações no edital original.</p>`;
   }
 
   function vConta() {
@@ -725,24 +700,6 @@
       ${lista.length > F.mostrar ? '<p style="text-align:center;margin:14px 0 0"><button class="btn" data-acao="mais-forn">Mostrar mais</button></p>' : ""}</section>` + canais;
   }
 
-  function vAjuda() {
-    if (!CONTEUDO.faq.length) {
-      return cabecalho("Central de ajuda", "Respostas para as dúvidas mais comuns.", "", true) + `<div class="card"><h2>Não foi possível carregar as respostas</h2>
-        <p class="muted" style="margin:8px 0 0;max-width:70ch">O arquivo <b>conteudo.js</b> não foi encontrado. Confira se ele está dentro da pasta <b>web</b>, ao lado do <b>app.js</b> e do <b>index.html</b>, e aperte Ctrl + F5.</p></div>`;
-    }
-    const paragrafos = (t) => String(t).split(/\n\n/).map((p) => `<p>${esc(p)}</p>`).join("");
-    return cabecalho("Central de ajuda", "Explicações completas sobre a ferramenta e sobre como funcionam as compras públicas.", "", true) + `
-      ${CONTEUDO.faq.map((g) => `<section class="card faq" style="margin-bottom:16px"><h2>${esc(g.grupo)}</h2>
-        ${g.itens.map((i) => `<details><summary>${esc(i.p)}</summary><div class="faq-r">${paragrafos(i.r)}</div></details>`).join("")}</section>`).join("")}
-      <section class="card"><h2>Não encontrou sua dúvida?</h2>
-        ${emailContato
-          ? `<p class="muted" style="margin:8px 0 12px">Escreva para a gente. Quando a pergunta for comum, ela entra aqui na Central de ajuda.</p><a class="btn primary" href="mailto:${esc(emailContato)}?subject=${encodeURIComponent("Dúvida sobre A Ferramenta Licitações")}">Enviar uma dúvida</a>`
-          : '<p class="muted" style="margin:8px 0 0">O canal para enviar dúvidas será ativado em breve.</p>'}
-      </section>
-      <p class="muted small" style="margin-top:14px">As respostas são orientações gerais e não substituem o edital nem aconselhamento jurídico ou contábil.</p>`;
-  }
-
-
   function vQuemSomos() {
     const Q = CONTEUDO.quemsomos;
     if (!Q) {
@@ -763,14 +720,15 @@
     const ROT = { agora: ["Disponível agora", "ok"], parcial: ["Parcial", "warn"], andamento: ["Em desenvolvimento", "warn"], planejado: ["Planejado", "off"] };
     const li = (i) => { const [txt, cls] = ROT[i.s] || ["", "off"]; return `<li><div><b>${esc(i.t)}</b> <span class="tag ${cls}">${esc(txt)}</span></div>${i.d ? `<p class="small muted" style="margin:2px 0 0">${esc(i.d)}</p>` : ""}</li>`; };
     const P = CONTEUDO.planos || { gratis: [], pago: [] };
-    const oferta = `<section class="qs-oferta" id="plano" aria-label="Plano pago">
-      <h2>Receba atualizações na hora de novas licitações que combinam com a sua empresa por apenas <span class="preco-g">R$ 1,99</span>!</h2>
-      <p>Por mês. Você diz o que vende e onde atua, e a gente avisa por e-mail quando aparecer uma compra nova para você, sem precisar entrar no site.</p>
-      <p class="small">Ainda não estamos cobrando: o plano começa quando o login, o pagamento e os avisos por e-mail estiverem ativados. Os itens abaixo mostram, com honestidade, o que já existe e o que ainda não.</p>
-      <div class="grid two" style="margin-top:14px;text-align:left">
-        <div class="card plano"><h3>Gratuito</h3><p class="muted small" style="margin:4px 0 8px">Para pesquisar e conhecer a plataforma.</p><ul>${(P.gratis || []).map(li).join("")}</ul></div>
-        <div class="card plano destaque"><h3>Plano pago · R$ 1,99 por mês</h3><p class="muted small" style="margin:4px 0 8px">Inclui tudo do plano gratuito.</p><ul>${(P.pago || []).map(li).join("")}</ul></div>
-      </div></section>`;
+    const aviso = (P.pago || [])[0];
+    const planoCard = `<aside class="qs-plano" id="plano" aria-label="Plano pago">
+      <p class="qs-plano-preco"><b>R$ 1,99</b> <span>por mês</span></p>
+      <h2>Receba atualizações na hora de novas licitações que combinam com a sua empresa</h2>
+      <p>Você diz o que vende e onde atua. Quando aparecer uma compra nova para você, chega um e-mail, sem precisar entrar no site.</p>
+      <button class="btn primary grande" data-acao="assinar">Assinar</button>
+      <p class="small muted" id="assinar-msg" role="status" style="margin:10px 0 0">Ainda não estamos cobrando. O pagamento será ativado em breve.</p>
+    </aside>`;
+    const gratisSec = sec("O que é gratuito", `<p>Todo o resto da ferramenta é de graça. Veja o que já funciona e o que ainda está em desenvolvimento:</p><ul class="plano-lista">${(P.gratis || []).map(li).join("")}</ul>`);
     return `
     <section class="qs-hero">
       <div class="qs-hero-txt">
@@ -778,7 +736,7 @@
         <p>${esc(Q.intro)}</p>
         <div class="tl-acoes"><a class="btn primary" href="#pesquisa">Pesquisar um produto</a><a class="btn" href="#radar">Ver o radar</a></div>
       </div>
-      ${arte("quemsomos")}
+      ${planoCard}
     </section>
     ${S.demo ? "" : `<section class="grid kpis" aria-label="A base hoje">
       <div class="card kpi"><div class="l">Compras aceitando proposta agora</div><div class="v">${ab.length}</div></div>
@@ -786,19 +744,19 @@
       <div class="card kpi"><div class="l">Categorias de produtos e serviços</div><div class="v">${Object.keys(CATEGORIAS).length - 1}</div></div>
       <div class="card kpi"><div class="l">Última atualização</div><div class="v" style="font-size:24px;line-height:1.5">${S.geradoEm ? esc(dataHoraBR(S.geradoEm)) : "—"}</div></div>
     </section>`}
-    ${oferta}
     ${sec(Q.oque.titulo, paras(Q.oque.paragrafos))}
     ${sec(Q.objetivo.titulo, `<p class="qs-destaque">${esc(Q.objetivo.texto)}</p>`)}
     ${sec("Como funciona", `<ol class="passos">${(Q.passos || []).map((p) => `<li><h3>${esc(p.t)}</h3><p>${esc(p.d)}</p></li>`).join("")}</ol>`)}
     ${sec("Para quem é", `<div class="publico">${(Q.publico || []).map((p) => `<div><h3>${esc(p.t)}</h3><p>${esc(p.d)}</p></div>`).join("")}</div>
       <p class="small muted" style="margin:18px 0 8px">Categorias que acompanhamos hoje:</p><div class="chips">${cats}</div>`)}
+    ${gratisSec}
     ${sec("O que fazemos e o que não fazemos", `<div class="grid two"><div><h3>O que fazemos</h3>${lista(Q.fazemos, "sim")}</div><div><h3>O que não fazemos</h3>${lista(Q.naoFazemos, "nao")}</div></div>`)}
     ${sec("De onde vêm os dados", `<p>${esc(Q.fonte)}</p><p><a href="https://pncp.gov.br" target="_blank" rel="noopener noreferrer">Conhecer o PNCP (pncp.gov.br)</a></p>`)}
     ${equipe}
-    ${contato ? `<section class="qs-cta"><div><h2>Ficou com alguma dúvida?</h2></div><div class="tl-acoes"><a class="btn" href="#ajuda">Central de ajuda</a>${contato}</div></section>` : ""}`;
+    ${contato ? `<section class="qs-cta"><div><h2>Ficou com alguma dúvida?</h2></div><div class="tl-acoes">${contato}</div></section>` : ""}`;
   }
 
-  const VIEWS = { quemsomos: vQuemSomos, painel: vPainel, radar: vRadar, pesquisa: vPesquisa, mercado: vMercado, acompanhar: vAcompanhar, relatorios: vRelatorios, ajuda: vAjuda, conta: vConta };
+  const VIEWS = { quemsomos: vQuemSomos, painel: vPainel, radar: vRadar, pesquisa: vPesquisa, mercado: vMercado, acompanhar: vAcompanhar, conta: vConta };
   function viewAtual() { const h = location.hash.replace("#", ""); return Object.prototype.hasOwnProperty.call(VIEWS, h) ? h : "quemsomos"; }
 
   function render(manterFoco) {
@@ -856,6 +814,14 @@
     if (b.dataset.busca) { S.busca = b.dataset.busca; render(); return; }
     const a = b.dataset.acao;
     if (a === "limpar") { S.filtros = { q: "", uf: "", cat: "", tipo: "", vmin: "", vmax: "", prazo: "", novas: "", ordem: "prazo" }; S.mostrar = PAGINA; render(); }
+    if (a === "assinar") {
+      const m = $("#assinar-msg");
+      if (TEM_SUPABASE && !S.sessao) { $("#lg-erro").textContent = ""; $("#dlg-login").showModal(); if (m) m.textContent = "Crie sua conta para ser avisado quando o plano abrir. Ainda não estamos cobrando."; return; }
+      if (TEM_SUPABASE) { location.hash = "#conta"; return; }
+      if (emailContato) { location.href = `mailto:${emailContato}?subject=${encodeURIComponent("Quero assinar os avisos por e-mail")}`; return; }
+      if (m) m.textContent = "O pagamento ainda não foi ativado. Assim que estiver pronto, o botão passa a funcionar.";
+      return;
+    }
     if (a === "mkt-aba") { S.mkt.aba = b.dataset.v === "fornecedores" ? "fornecedores" : "orgaos"; render(); return; }
     if (a === "mais-forn") { S.fq.mostrar += 30; render(); }
     if (a === "mais-orgaos") { S.mkt.mostrar += 30; render(); }
@@ -866,8 +832,7 @@
     if (a === "acfiltro") { S.acompFiltro = b.dataset.v || ""; render(); }
     if (a === "imprimir") window.print();
     if (a === "csv") {
-      const lista = b.dataset.fonte === "radar" ? ordenar(filtrar(abertas(), S.filtros), S.filtros.ordem)
-        : abertas().filter((o) => { const d = diasAte(o.data_encerramento_proposta); return d !== null && d <= Number(S.relDias || 30); });
+      const lista = ordenar(filtrar(abertas(), S.filtros), S.filtros.ordem);
       baixarCSV(lista, "ferramenta-licitacoes-oportunidades.csv");
     }
     if (a === "login") { $("#lg-erro").textContent = ""; $("#dlg-login").showModal(); }

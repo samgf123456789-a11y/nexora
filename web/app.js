@@ -760,6 +760,17 @@
     const equipe = (Q.equipe || "").trim()
       ? sec("Quem está por trás", Q.equipe.split(/\n\s*\n/).map((p) => `<p>${esc(p.trim())}</p>`).join(""))
       : "";
+    const ROT = { agora: ["Disponível agora", "ok"], parcial: ["Parcial", "warn"], andamento: ["Em desenvolvimento", "warn"], planejado: ["Planejado", "off"] };
+    const li = (i) => { const [txt, cls] = ROT[i.s] || ["", "off"]; return `<li><div><b>${esc(i.t)}</b> <span class="tag ${cls}">${esc(txt)}</span></div>${i.d ? `<p class="small muted" style="margin:2px 0 0">${esc(i.d)}</p>` : ""}</li>`; };
+    const P = CONTEUDO.planos || { gratis: [], pago: [] };
+    const oferta = `<section class="qs-oferta" id="plano" aria-label="Plano pago">
+      <h2>Receba atualizações na hora de novas licitações que combinam com a sua empresa por apenas <span class="preco-g">R$ 1,99</span>!</h2>
+      <p>Por mês. Você diz o que vende e onde atua, e a gente avisa por e-mail quando aparecer uma compra nova para você, sem precisar entrar no site.</p>
+      <p class="small">Ainda não estamos cobrando: o plano começa quando o login, o pagamento e os avisos por e-mail estiverem ativados. Os itens abaixo mostram, com honestidade, o que já existe e o que ainda não.</p>
+      <div class="grid two" style="margin-top:14px;text-align:left">
+        <div class="card plano"><h3>Gratuito</h3><p class="muted small" style="margin:4px 0 8px">Para pesquisar e conhecer a plataforma.</p><ul>${(P.gratis || []).map(li).join("")}</ul></div>
+        <div class="card plano destaque"><h3>Plano pago · R$ 1,99 por mês</h3><p class="muted small" style="margin:4px 0 8px">Inclui tudo do plano gratuito.</p><ul>${(P.pago || []).map(li).join("")}</ul></div>
+      </div></section>`;
     return `
     <section class="qs-hero">
       <div class="qs-hero-txt">
@@ -775,6 +786,7 @@
       <div class="card kpi"><div class="l">Categorias de produtos e serviços</div><div class="v">${Object.keys(CATEGORIAS).length - 1}</div></div>
       <div class="card kpi"><div class="l">Última atualização</div><div class="v" style="font-size:24px;line-height:1.5">${S.geradoEm ? esc(dataHoraBR(S.geradoEm)) : "—"}</div></div>
     </section>`}
+    ${oferta}
     ${sec(Q.oque.titulo, paras(Q.oque.paragrafos))}
     ${sec(Q.objetivo.titulo, `<p class="qs-destaque">${esc(Q.objetivo.texto)}</p>`)}
     ${sec("Como funciona", `<ol class="passos">${(Q.passos || []).map((p) => `<li><h3>${esc(p.t)}</h3><p>${esc(p.d)}</p></li>`).join("")}</ol>`)}
@@ -786,26 +798,7 @@
     ${contato ? `<section class="qs-cta"><div><h2>Ficou com alguma dúvida?</h2></div><div class="tl-acoes"><a class="btn" href="#ajuda">Central de ajuda</a>${contato}</div></section>` : ""}`;
   }
 
-  function vPlanos() {
-    if (!CONTEUDO.planos.pago.length && !CONTEUDO.planos.gratis.length) {
-      return cabecalho("Planos", "O que já funciona hoje e o que estamos construindo.", "", true) + `<div class="card"><h2>Não foi possível carregar os planos</h2>
-        <p class="muted" style="margin:8px 0 0;max-width:70ch">O arquivo <b>conteudo.js</b> não foi encontrado na pasta <b>web</b>. Coloque-o ao lado do <b>app.js</b> e aperte Ctrl + F5.</p></div>`;
-    }
-    const ROT = { agora: ["Disponível agora", "ok"], parcial: ["Parcial", "warn"], andamento: ["Em desenvolvimento", "warn"], planejado: ["Planejado", "off"] };
-    const li = (i) => { const [txt, cls] = ROT[i.s] || ["", "off"]; return `<li><div><b>${esc(i.t)}</b> <span class="tag ${cls}">${esc(txt)}</span></div>${i.d ? `<p class="small muted" style="margin:2px 0 0">${esc(i.d)}</p>` : ""}</li>`; };
-    const pr = CONTEUDO.planos.preco;
-    const preco = pr ? `<p class="preco"><b>${esc(pr.valor)}</b> <span>${esc(pr.periodo)}</span></p><p class="small muted" style="margin:0 0 6px">Preço previsto. Ainda não estamos cobrando.</p>` : "";
-    const corpo = encodeURIComponent("Olá! Quero ser avisado quando os planos da Ferramenta Licitações estiverem disponíveis.\n\nMinha empresa vende: ");
-    return cabecalho("Planos", "O que já funciona hoje e o que estamos construindo para o plano pago.", "", true) + `
-      <div class="note" style="margin-bottom:16px"><b>Nada é cobrado hoje.</b> O plano pago custará R$ 1,99 por mês e só começa quando o login, o pagamento e os avisos por e-mail estiverem prontos. Os itens abaixo mostram, com honestidade, o que já existe e o que ainda não.</div>
-      <section class="grid two">
-        <div class="card plano"><h2>Gratuito</h2><p class="muted small" style="margin:4px 0 8px">Para pesquisar e conhecer a plataforma.</p><ul>${CONTEUDO.planos.gratis.map(li).join("")}</ul></div>
-        <div class="card plano destaque"><h2>Plano pago</h2>${preco}<p class="muted small" style="margin:4px 0 8px">Para empresas que querem ganhar tempo e não perder prazo. Inclui tudo do plano gratuito.</p><ul>${CONTEUDO.planos.pago.map(li).join("")}</ul>
-          ${emailContato ? `<p style="margin:14px 0 0"><a class="btn primary" href="mailto:${esc(emailContato)}?subject=${encodeURIComponent("Quero ser avisado sobre os planos")}&body=${corpo}">Quero ser avisado</a></p>` : ""}</div>
-      </section>`;
-  }
-
-  const VIEWS = { quemsomos: vQuemSomos, painel: vPainel, radar: vRadar, pesquisa: vPesquisa, mercado: vMercado, acompanhar: vAcompanhar, relatorios: vRelatorios, planos: vPlanos, ajuda: vAjuda, conta: vConta };
+  const VIEWS = { quemsomos: vQuemSomos, painel: vPainel, radar: vRadar, pesquisa: vPesquisa, mercado: vMercado, acompanhar: vAcompanhar, relatorios: vRelatorios, ajuda: vAjuda, conta: vConta };
   function viewAtual() { const h = location.hash.replace("#", ""); return Object.prototype.hasOwnProperty.call(VIEWS, h) ? h : "quemsomos"; }
 
   function render(manterFoco) {

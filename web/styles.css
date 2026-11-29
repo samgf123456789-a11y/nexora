@@ -224,3 +224,7 @@ dialog::backdrop{background:rgba(17,48,42,.55)}
 .tabela th{text-align:left;font-weight:600;padding:8px 10px;border-bottom:2px solid var(--line);white-space:nowrap}
 .tabela td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
 .tabela td:nth-child(2){white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:600}
+.qs-oferta{background:var(--g-soft);border:1px solid var(--line);border-left:6px solid var(--y);border-radius:12px;padding:24px;margin:0 0 28px}
+.qs-oferta h2{font-size:clamp(22px,3vw,30px);line-height:1.2;margin:0 0 10px;max-width:30ch}
+.qs-oferta p{max-width:68ch;margin:6px 0}
+.preco-g{background:linear-gradient(transparent 55%,var(--y) 55%);padding:0 2px}

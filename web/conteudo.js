@@ -1,4 +1,4 @@
-/* Textos editáveis da Ferramenta Licitações: Central de ajuda e plano (mostrado em Quem somos).
+/* Textos editáveis da Ferramenta Licitações: perguntas e respostas (guardadas, hoje sem tela própria) e plano (mostrado em Quem somos).
    Pode editar à vontade, sem mexer no app.js. Regras:
    - use só texto puro (sem HTML);
    - uma linha em branco dentro da resposta ("\n\n") vira um novo parágrafo;
@@ -54,7 +54,7 @@ window.NEXORA_CONTEUDO = {
         { p: "O que é a “compatibilidade” que aparece nas oportunidades?",
           r: "É uma nota de 0 a 100 que compara cada oportunidade com o perfil da sua empresa. Ela leva em conta as categorias que você vende, os estados em que atua, as suas palavras-chave e a faixa de valor que lhe interessa. Quanto mais perto de 100, mais a compra combina com o seu perfil.\n\nA nota só aparece depois que você preenche o perfil na tela Minha conta. É uma ajuda para você priorizar a leitura, não uma garantia de que você pode participar: o edital ainda precisa ser conferido." },
         { p: "Quanto custa o plano pago e o que ele inclui?",
-          r: "O preço previsto é de R$ 1,99 por mês. Hoje nada é cobrado. O plano pago só começa quando o login, o pagamento e os avisos por e-mail estiverem prontos, e a seção do plano, na página Quem somos, mostra item por item, o que já funciona e o que ainda está em desenvolvimento.\n\nPesquisar produtos, usar o radar, consultar os órgãos e ler esta Central de ajuda continuam gratuitos." },
+          r: "O plano pago custa R$ 1,99 por mês e tem uma função: avisar você por e-mail, na hora, quando surgir uma compra pública nova que combina com a sua empresa. Você diz o que vende, em quais estados atua e a faixa de valor, e nós mandamos o aviso sem você precisar entrar no site.\n\nTodo o resto da ferramenta é gratuito: pesquisar produtos, ver os preços pagos pelo governo, usar o radar, consultar órgãos e fornecedores.\n\nHoje nada é cobrado. O plano só começa quando o login, o pagamento e o envio de e-mails estiverem ativados." },
       ],
     },
   ],
@@ -67,23 +67,21 @@ window.NEXORA_CONTEUDO = {
       { t: "Radar com filtros por estado, categoria, tipo, valor e prazo", s: "agora" },
       { t: "Compras novas de hora em hora, com a marca “Nova”", s: "agora",
         d: "O site confere o PNCP de hora em hora e destaca o que acabou de ser publicado." },
+      { t: "Mercado: órgãos que compram e fornecedores que vendem", s: "agora" },
       { t: "Guia “O que você precisa para participar” em cada oportunidade", s: "agora" },
-      { t: "Exportar a lista em CSV", s: "agora" },
-      { t: "Central de ajuda", s: "agora" },
+      { t: "Exportar a lista em CSV e salvar em PDF", s: "agora" },
+      { t: "Preço por item: quanto o governo pagou", s: "parcial",
+        d: "Na pesquisa de produtos, mostramos o preço unitário que o governo realmente pagou em compras já concluídas (preço típico, faixa comum, menor e maior). Os dados são coletados uma vez por dia e a cobertura cresce a cada coleta." },
+      { t: "Quem ganhou compras parecidas", s: "parcial",
+        d: "Na aba Mercado, “Fornecedores que vendem” lista as empresas com contratos recentes, o que vendem e onde. Na pesquisa de produtos, mostramos quem mais vendeu aquele item." },
+      { t: "Acompanhamento das oportunidades de interesse", s: "parcial",
+        d: "Marque as oportunidades de interesse e acompanhe cada uma até o resultado. Por enquanto isso fica salvo só neste navegador; com o login, passará a ficar salvo na sua conta, em qualquer aparelho." },
+      { t: "Resumo do edital em linguagem simples", s: "planejado",
+        d: "O edital costuma ter dezenas de páginas. A ideia é destacar o que importa: prazo, documentos, como enviar a proposta." },
     ],
     pago: [
       { t: "Aviso por e-mail quando sair uma compra que combina com a sua empresa", s: "andamento",
-        d: "Você escolhe o que vende e em quais estados atua em Minha conta. Quando aparece uma compra nova desse tipo, mandamos um e-mail, sem você precisar entrar no site. Já está programado; começa a funcionar quando o login e o envio de e-mails forem ativados." },
-      { t: "Acompanhamento guardado na sua conta", s: "parcial",
-        d: "Hoje você já marca as oportunidades de interesse e acompanha cada uma até o resultado, mas isso fica só neste navegador. No plano pago, ficará salvo na sua conta e aparecerá em qualquer aparelho." },
-      { t: "Relatórios em PDF", s: "parcial",
-        d: "Hoje dá para imprimir ou salvar em PDF pelo navegador. No plano pago, o relatório virá pronto, com o perfil da sua empresa." },
-      { t: "Preço por item: quanto o governo pagou", s: "parcial",
-        d: "Na pesquisa de produtos, mostramos o preço unitário que o governo realmente pagou em compras já concluídas (preço típico, faixa comum, menor e maior). Os dados são coletados uma vez por dia e a cobertura cresce a cada coleta." },
-      { t: "Quem ganhou compras parecidas, e por quanto", s: "parcial",
-        d: "Na aba Mercado, “Fornecedores que vendem” lista as empresas com contratos recentes, o que vendem e onde. Na pesquisa de produtos, mostramos quem mais vendeu aquele item." },
-      { t: "Resumo do edital em linguagem simples", s: "planejado",
-        d: "O edital costuma ter dezenas de páginas. A ideia é destacar o que importa: prazo, documentos, como enviar a proposta." },
+        d: "Você escolhe o que vende e em quais estados atua. Quando aparece uma compra nova desse tipo, mandamos um e-mail, sem você precisar entrar no site." },
     ],
   },
 
@@ -95,7 +93,7 @@ window.NEXORA_CONTEUDO = {
       titulo: "O que é uma licitação, em poucas palavras",
       paragrafos: [
         "Prefeituras, governos estaduais e órgãos federais precisam comprar de tudo: papel, cadeiras, computadores, material de limpeza, merenda, obras. Por lei, essa compra é aberta. O órgão publica um edital e qualquer empresa que cumpra as regras pode mandar uma proposta. Isso é uma licitação (ou uma dispensa, quando a lei permite um processo mais simples).",
-        "Para o pequeno empresário, o difícil quase nunca é vender bem. É descobrir a compra a tempo. Os avisos ficam espalhados e, quando você encontra, o prazo às vezes está acabando. É esse problema que A Ferramenta Licitações quer resolver.",
+        "Para o pequeno empresário, o difícil quase nunca é vender bem. É descobrir a compra a tempo. Os avisos ficam espalhados e, quando você encontra, o prazo às vezes está acabando. É esse problema que a Ferramenta Licitações quer resolver.",
       ],
     },
     objetivo: {

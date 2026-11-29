@@ -717,10 +717,6 @@
     const equipe = (Q.equipe || "").trim()
       ? sec("Quem está por trás", Q.equipe.split(/\n\s*\n/).map((p) => `<p>${esc(p.trim())}</p>`).join(""))
       : "";
-    const ROT = { agora: ["Disponível agora", "ok"], parcial: ["Parcial", "warn"], andamento: ["Em desenvolvimento", "warn"], planejado: ["Planejado", "off"] };
-    const li = (i) => { const [txt, cls] = ROT[i.s] || ["", "off"]; return `<li><div><b>${esc(i.t)}</b> <span class="tag ${cls}">${esc(txt)}</span></div>${i.d ? `<p class="small muted" style="margin:2px 0 0">${esc(i.d)}</p>` : ""}</li>`; };
-    const P = CONTEUDO.planos || { gratis: [], pago: [] };
-    const aviso = (P.pago || [])[0];
     const planoCard = `<aside class="qs-plano" id="plano" aria-label="Plano pago">
       <p class="qs-plano-preco"><b>R$ 1,99</b> <span>por mês</span></p>
       <h2>Receba atualizações na hora de novas licitações que combinam com a sua empresa</h2>
@@ -728,7 +724,6 @@
       <button class="btn primary grande" data-acao="assinar">Assinar</button>
       <p class="small muted" id="assinar-msg" role="status" style="margin:10px 0 0">Ainda não estamos cobrando. O pagamento será ativado em breve.</p>
     </aside>`;
-    const gratisSec = sec("O que é gratuito", `<p>Todo o resto da ferramenta é de graça. Veja o que já funciona e o que ainda está em desenvolvimento:</p><ul class="plano-lista">${(P.gratis || []).map(li).join("")}</ul>`);
     return `
     <section class="qs-hero">
       <div class="qs-hero-txt">
@@ -749,9 +744,7 @@
     ${sec("Como funciona", `<ol class="passos">${(Q.passos || []).map((p) => `<li><h3>${esc(p.t)}</h3><p>${esc(p.d)}</p></li>`).join("")}</ol>`)}
     ${sec("Para quem é", `<div class="publico">${(Q.publico || []).map((p) => `<div><h3>${esc(p.t)}</h3><p>${esc(p.d)}</p></div>`).join("")}</div>
       <p class="small muted" style="margin:18px 0 8px">Categorias que acompanhamos hoje:</p><div class="chips">${cats}</div>`)}
-    ${gratisSec}
     ${sec("O que fazemos e o que não fazemos", `<div class="grid two"><div><h3>O que fazemos</h3>${lista(Q.fazemos, "sim")}</div><div><h3>O que não fazemos</h3>${lista(Q.naoFazemos, "nao")}</div></div>`)}
-    ${sec("De onde vêm os dados", `<p>${esc(Q.fonte)}</p><p><a href="https://pncp.gov.br" target="_blank" rel="noopener noreferrer">Conhecer o PNCP (pncp.gov.br)</a></p>`)}
     ${equipe}
     ${contato ? `<section class="qs-cta"><div><h2>Ficou com alguma dúvida?</h2></div><div class="tl-acoes">${contato}</div></section>` : ""}`;
   }
@@ -768,7 +761,7 @@
     document.querySelectorAll("#nav a").forEach((a) => {
       if (a.dataset.v === v) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
     });
-    $("#rodape").textContent = S.demo ? "Modo demonstração" : ("Fonte: " + (S.fonte || "PNCP"));
+    $("#rodape").textContent = S.demo ? "Modo demonstração" : "";
     if (ativo) { const n = document.getElementById(ativo); if (n) { n.focus(); try { if (pos != null) n.setSelectionRange(pos, pos); } catch (e) { /* tipo sem seleção */ } } }
   }
 

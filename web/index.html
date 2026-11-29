@@ -50,12 +50,23 @@
   <form method="dialog" id="form-login">
     <h2 id="login-titulo">Entrar na Ferramenta Licitações</h2>
     <p class="muted small">Salve filtros, perfil da empresa e receba alertas.</p>
-    <div class="field" style="margin:12px 0"><label for="lg-email">E-mail</label><input id="lg-email" type="email" autocomplete="email" required></div>
-    <div class="field"><label for="lg-senha">Senha</label><input id="lg-senha" type="password" autocomplete="current-password" minlength="10" maxlength="72" required></div>
+    <div id="lg-campos">
+      <div class="field" style="margin:12px 0"><label for="lg-email">E-mail</label><input id="lg-email" type="email" autocomplete="email" required></div>
+      <div class="field"><label for="lg-senha">Senha</label><input id="lg-senha" type="password" autocomplete="current-password" minlength="10" maxlength="72" required></div>
+    </div>
+    <div id="lg-codigo" hidden>
+      <p class="small" id="lg-cod-msg" style="margin:12px 0" role="status"></p>
+      <div class="field"><label for="lg-cod">Código de verificação</label><input id="lg-cod" inputmode="numeric" autocomplete="one-time-code" maxlength="10" pattern="[0-9]{6,10}" placeholder="somente números"></div>
+    </div>
     <p class="err" id="lg-erro" role="alert"></p>
-    <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <div id="lg-botoes" style="display:flex;gap:8px;flex-wrap:wrap">
       <button class="btn primary" id="lg-entrar" value="entrar">Entrar</button>
       <button class="btn" id="lg-criar" value="criar" type="button">Criar conta</button>
+      <button class="btn" value="cancel" formnovalidate>Cancelar</button>
+    </div>
+    <div id="lg-botoes-cod" hidden style="display:none;gap:8px;flex-wrap:wrap">
+      <button class="btn primary" id="lg-confirmar" type="button">Confirmar código</button>
+      <button class="btn" id="lg-reenviar" type="button">Reenviar código</button>
       <button class="btn" value="cancel" formnovalidate>Cancelar</button>
     </div>
   </form>

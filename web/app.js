@@ -4,7 +4,10 @@
   "use strict";
 
   const CFG = window.NEXORA_CONFIG || {};
-  const TEM_SUPABASE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
+  // Aceita o endereço do Supabase mesmo com "/" no fim ou com caminho a mais (ex.: /rest/v1/): usa só https://xxxx.supabase.co.
+  const SB_URL = (() => { try { const u = new URL(String(CFG.SUPABASE_URL || "").trim()); return u.protocol === "https:" && /\.supabase\.(co|in)$/.test(u.hostname) ? u.origin : ""; } catch (e) { return ""; } })();
+  const SB_KEY = String(CFG.SUPABASE_ANON_KEY || "").trim();
+  const TEM_SUPABASE = !!(SB_URL && SB_KEY);
   // Os ids precisam ser os mesmos de collector/categorias.py (há um teste que confere).
   const CATEGORIAS = {
     escritorio_papelaria: "Escritório e papelaria",
@@ -171,7 +174,7 @@
   async function carregar() {
     if (TEM_SUPABASE) {
       try {
-        const q = `${CFG.SUPABASE_URL}/rest/v1/oportunidades?select=*&order=data_encerramento_proposta.asc&limit=2000`;
+        const q = `${SB_URL}/rest/v1/oportunidades?select=*&order=data_encerramento_proposta.asc&limit=2000`;
         S.dados = dadosValidos(await jget(q, { headers: cabSupa() }));
         S.fonte = "PNCP (via Ferramenta Licitações)"; S.geradoEm = null; S.demo = false;
         return;
@@ -211,25 +214,49 @@
 
   /* ------------------------------------------------ Supabase (login e perfil) */
   function cabSupa() {
-    const h = { apikey: CFG.SUPABASE_ANON_KEY, "Content-Type": "application/json" };
-    h.Authorization = "Bearer " + (S.sessao ? S.sessao.access_token : CFG.SUPABASE_ANON_KEY);
+    const h = { apikey: SB_KEY, "Content-Type": "application/json" };
+    if (S.sessao) h.Authorization = "Bearer " + S.sessao.access_token;
     return h;
+  }
+  function abrirSessao(j) {
+    S.sessao = { access_token: j.access_token, user: { id: j.user.id, email: j.user.email } };
+    gravarSessao(S.sessao);
+  }
+  // Código de verificação por e-mail (o Supabase manda o código no modelo "Confirm signup").
+  async function postAuth(caminho, corpo) {
+    const r = await fetch(SB_URL + caminho, { method: "POST", headers: { apikey: SB_KEY, "Content-Type": "application/json" }, body: JSON.stringify(corpo) });
+    let j = {}; try { j = await r.json(); } catch (e) { /* sem corpo */ }
+    return { ok: r.ok, j };
+  }
+  async function verificarCodigo(email, token) {
+    const { ok, j } = await postAuth("/auth/v1/verify", { type: "signup", email, token });
+    if (!ok || !j.access_token) throw new Error("Código incorreto ou vencido. Confira os números ou peça um novo código.");
+    abrirSessao(j);
+  }
+  async function reenviarCodigo(email) {
+    const { ok, j } = await postAuth("/auth/v1/resend", { type: "signup", email });
+    if (!ok) throw new Error(/seconds|rate/i.test(String(j.msg || j.message || "")) ? "Aguarde um minuto para pedir outro código." : "Não foi possível reenviar o código agora.");
   }
   async function authSupa(modo, email, senha) {
     const url = modo === "criar" ? "/auth/v1/signup" : "/auth/v1/token?grant_type=password";
-    const r = await fetch(CFG.SUPABASE_URL + url, { method: "POST", headers: { apikey: CFG.SUPABASE_ANON_KEY, "Content-Type": "application/json" }, body: JSON.stringify({ email, password: senha }) });
+    const r = await fetch(SB_URL + url, { method: "POST", headers: { apikey: SB_KEY, "Content-Type": "application/json" }, body: JSON.stringify({ email, password: senha }) });
     const j = await r.json();
-    if (!r.ok) throw new Error(j.msg || j.error_description || j.message || "Não foi possível entrar.");
-    if (!j.access_token) throw new Error("Conta criada. Confirme o e-mail que enviamos e entre em seguida.");
-    S.sessao = { access_token: j.access_token, user: { id: j.user.id, email: j.user.email } };
-    gravarSessao(S.sessao);
+    if (!r.ok) {
+      const m = String(j.msg || j.error_description || j.message || "");
+      if (/email not confirmed|email_not_confirmed/i.test(m) || j.error_code === "email_not_confirmed") { const e = new Error("Falta confirmar o e-mail. Peça um novo código para continuar."); e.precisaCodigo = true; e.reenviar = true; throw e; }
+      if (/invalid path|not found/i.test(m)) throw new Error("O endereço do Supabase em config.js parece incorreto. Use só https://SEU-PROJETO.supabase.co");
+      if (/invalid api key|invalid jwt/i.test(m)) throw new Error("A chave pública em config.js está incorreta. Use a chave Publishable (ou anon), nunca a secret.");
+      throw new Error(m || "Não foi possível entrar.");
+    }
+    if (!j.access_token) { const e = new Error("Enviamos um código de verificação para o seu e-mail."); e.precisaCodigo = true; throw e; }
+    abrirSessao(j);
     try { localStorage.removeItem("nexora_sessao"); } catch (e) { /* versões antigas guardavam aqui */ }
   }
   async function salvarPerfilRemoto() {
     if (!TEM_SUPABASE || !S.sessao) return;
     const p = S.perfil;
     const cnpj = String(p.cnpj || "").replace(/\D/g, "");
-    const r = await fetch(CFG.SUPABASE_URL + "/rest/v1/perfis?on_conflict=id", {
+    const r = await fetch(SB_URL + "/rest/v1/perfis?on_conflict=id", {
       method: "POST", headers: { ...cabSupa(), Prefer: "resolution=merge-duplicates,return=minimal" },
       body: JSON.stringify({ id: S.sessao.user.id, tipo: p.tipo, razao_social: (p.razao || "").slice(0, 200) || null, cnpj: cnpj.length === 14 ? cnpj : null, ufs_interesse: p.ufs, categorias_interesse: p.cats, palavras_chave: norm(p.palavras).split(/[,;\n]/).map((x) => x.trim()).filter(Boolean), valor_min: p.vmin === "" ? null : Number(p.vmin), valor_max: p.vmax === "" ? null : Number(p.vmax), alerta_email: !!p.alerta }),
     });
@@ -239,7 +266,7 @@
   async function carregarPerfilRemoto() {
     if (!TEM_SUPABASE || !S.sessao || !ID_UUID.test(S.sessao.user.id || "")) return;
     try {
-      const r = await jget(`${CFG.SUPABASE_URL}/rest/v1/perfis?id=eq.${S.sessao.user.id}&select=tipo,razao_social,cnpj,ufs_interesse,categorias_interesse,palavras_chave,valor_min,valor_max,plano,alerta_email`, { headers: cabSupa() });
+      const r = await jget(`${SB_URL}/rest/v1/perfis?id=eq.${S.sessao.user.id}&select=tipo,razao_social,cnpj,ufs_interesse,categorias_interesse,palavras_chave,valor_min,valor_max,plano,alerta_email`, { headers: cabSupa() });
       const d = Array.isArray(r) && r[0]; if (!d) return;
       S.plano = d.plano === "gratis" ? "gratis" : "pago";
       if (d.tipo === "empresa") {
@@ -256,7 +283,7 @@
     const token = S.sessao && S.sessao.access_token;
     S.sessao = null; gravarSessao(null); render();
     // encerra a sessão também no servidor, para o token não continuar valendo
-    if (TEM_SUPABASE && token) { try { await fetch(CFG.SUPABASE_URL + "/auth/v1/logout", { method: "POST", headers: { apikey: CFG.SUPABASE_ANON_KEY, Authorization: "Bearer " + token } }); } catch (e) { /* sem rede: o token expira sozinho */ } }
+    if (TEM_SUPABASE && token) { try { await fetch(SB_URL + "/auth/v1/logout", { method: "POST", headers: { apikey: SB_KEY, Authorization: "Bearer " + token } }); } catch (e) { /* sem rede: o token expira sozinho */ } }
   }
 
   /* ------------------------------------------------ filtros */
@@ -809,7 +836,7 @@
     if (a === "limpar") { S.filtros = { q: "", uf: "", cat: "", tipo: "", vmin: "", vmax: "", prazo: "", novas: "", ordem: "prazo" }; S.mostrar = PAGINA; render(); }
     if (a === "assinar") {
       const m = $("#assinar-msg");
-      if (TEM_SUPABASE && !S.sessao) { $("#lg-erro").textContent = ""; $("#dlg-login").showModal(); if (m) m.textContent = "Crie sua conta para ser avisado quando o plano abrir. Ainda não estamos cobrando."; return; }
+      if (TEM_SUPABASE && !S.sessao) { resetLogin(); $("#dlg-login").showModal(); if (m) m.textContent = "Crie sua conta para ser avisado quando o plano abrir. Ainda não estamos cobrando."; return; }
       if (TEM_SUPABASE) { location.hash = "#conta"; return; }
       if (emailContato) { location.href = `mailto:${emailContato}?subject=${encodeURIComponent("Quero assinar os avisos por e-mail")}`; return; }
       if (m) m.textContent = "O pagamento ainda não foi ativado. Assim que estiver pronto, o botão passa a funcionar.";
@@ -828,20 +855,53 @@
       const lista = ordenar(filtrar(abertas(), S.filtros), S.filtros.ordem);
       baixarCSV(lista, "ferramenta-licitacoes-oportunidades.csv");
     }
-    if (a === "login") { $("#lg-erro").textContent = ""; $("#dlg-login").showModal(); }
+    if (a === "login") { resetLogin(); $("#dlg-login").showModal(); }
     if (a === "sair") sair();
   });
 
+  let emailPendente = "", esperaReenvio = null;
+  function telaCodigo(ligada, msg) {
+    $("#lg-campos").hidden = ligada; $("#lg-botoes").style.display = ligada ? "none" : "flex";
+    $("#lg-codigo").hidden = !ligada; const bc = $("#lg-botoes-cod"); bc.hidden = !ligada; bc.style.display = ligada ? "flex" : "none";
+    $("#login-titulo").textContent = ligada ? "Confirme o seu e-mail" : "Entrar na Ferramenta Licitações";
+    $("#lg-cod-msg").textContent = ligada ? msg : ""; $("#lg-cod").value = "";
+    if (ligada) setTimeout(() => $("#lg-cod").focus(), 50);
+  }
+  function resetLogin() { emailPendente = ""; telaCodigo(false); $("#lg-erro").textContent = ""; $("#lg-senha").value = ""; }
+  function contagemReenvio() {
+    const b = $("#lg-reenviar"); let n = 60; clearInterval(esperaReenvio); b.disabled = true;
+    esperaReenvio = setInterval(() => { n--; if (n <= 0) { clearInterval(esperaReenvio); b.disabled = false; b.textContent = "Reenviar código"; } else b.textContent = `Reenviar código (${n}s)`; }, 1000);
+  }
   async function enviarLogin(modo) {
     const email = $("#lg-email").value.trim(), senha = $("#lg-senha").value;
     $("#lg-erro").textContent = "";
     if (!email || !senha) { $("#lg-erro").textContent = "Informe o e-mail e a senha."; return; }
     if (modo === "criar" && (senha.length < 10 || senha.length > 72)) { $("#lg-erro").textContent = "Escolha uma senha de 10 a 72 caracteres. Uma frase longa é mais segura que uma palavra complicada."; return; }
     try { await authSupa(modo, email, senha); $("#dlg-login").close(); render(); carregarPerfilRemoto(); }
+    catch (err) {
+      if (err.precisaCodigo) {
+        emailPendente = email; telaCodigo(true, `Enviamos um código para ${email}. Digite os números abaixo para confirmar que o e-mail é seu. Confira também a caixa de spam.`);
+        if (err.reenviar) { try { await reenviarCodigo(email); } catch (e2) { $("#lg-erro").textContent = e2.message; } }
+        contagemReenvio();
+      } else $("#lg-erro").textContent = err.message;
+    }
+  }
+  async function confirmarCodigo() {
+    const cod = $("#lg-cod").value.replace(/\s/g, ""); $("#lg-erro").textContent = "";
+    if (!/^[0-9]{6,10}$/.test(cod)) { $("#lg-erro").textContent = "Digite o código com 6 a 10 números."; return; }
+    try { await verificarCodigo(emailPendente, cod); $("#dlg-login").close(); render(); carregarPerfilRemoto(); }
     catch (err) { $("#lg-erro").textContent = err.message; }
   }
-  $("#form-login").addEventListener("submit", (e) => { e.preventDefault(); if (e.submitter && e.submitter.value === "cancel") { $("#dlg-login").close(); return; } enviarLogin("entrar"); });
+  $("#form-login").addEventListener("submit", (e) => {
+    e.preventDefault();
+    if (e.submitter && e.submitter.value === "cancel") { $("#dlg-login").close(); return; }
+    if (!$("#lg-codigo").hidden) { confirmarCodigo(); return; }
+    enviarLogin("entrar");
+  });
   $("#lg-criar").addEventListener("click", () => enviarLogin("criar"));
+  $("#lg-confirmar").addEventListener("click", confirmarCodigo);
+  $("#lg-reenviar").addEventListener("click", async () => { $("#lg-erro").textContent = ""; try { await reenviarCodigo(emailPendente); $("#lg-cod-msg").textContent = "Enviamos um novo código. Use o mais recente."; contagemReenvio(); } catch (e) { $("#lg-erro").textContent = e.message; } });
+  $("#dlg-login").addEventListener("close", resetLogin);
   window.addEventListener("hashchange", () => { render(); window.scrollTo(0, 0); });
 
   carregar().then(() => render());

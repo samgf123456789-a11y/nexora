@@ -12,7 +12,7 @@
 }
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--f-body)}
+body{margin:0;color:var(--ink);font:16px/1.55 var(--f-body);background-color:var(--g-d);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23fff' stroke-width='1'%3E%3Cpath d='M32 0L64 32L32 64L0 32Z' stroke-opacity='.24'/%3E%3Cpath d='M32 12L52 32L32 52L12 32Z' stroke-opacity='.15'/%3E%3C/g%3E%3Cg fill='%23fff'%3E%3Ccircle cx='32' cy='32' r='2.2' fill-opacity='.3'/%3E%3Ccircle cx='0' cy='0' r='1.8' fill-opacity='.22'/%3E%3Ccircle cx='64' cy='0' r='1.8' fill-opacity='.22'/%3E%3Ccircle cx='0' cy='64' r='1.8' fill-opacity='.22'/%3E%3Ccircle cx='64' cy='64' r='1.8' fill-opacity='.22'/%3E%3C/g%3E%3C/svg%3E"),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='256' height='256' viewBox='0 0 256 256'%3E%3Cg fill='none' stroke='%23fff' stroke-opacity='.07' stroke-width='1.5'%3E%3Ccircle cx='128' cy='128' r='40'/%3E%3Ccircle cx='128' cy='128' r='72'/%3E%3Ccircle cx='128' cy='128' r='104'/%3E%3Cpath d='M0 128H256M128 0V256' stroke-opacity='.05'/%3E%3C/g%3E%3C/svg%3E"),radial-gradient(1200px 600px at 85% -10%,rgba(255,255,255,.14),transparent 60%),linear-gradient(165deg,#0F6B4F 0%,#0A4A37 55%,#073528 100%);background-attachment:fixed}
 h1,h2,h3{font-family:var(--f-display);margin:0;letter-spacing:-.015em}
 h1{font-size:32px;line-height:1.12;font-weight:700} h2{font-size:20px;font-weight:700} h3{font-size:16px}
 a{color:var(--g)} button,input,select{font:inherit;color:inherit}
@@ -130,7 +130,7 @@ textarea{font:inherit;color:inherit}
 
 
 /* ---------- Quem somos ---------- */
-.qs-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,340px);gap:20px 40px;align-items:center;margin:6px 0 30px}
+.qs-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,380px);gap:20px 40px;align-items:center;margin:6px 0 30px}
 .qs-hero h1{font-size:40px;line-height:1.08;max-width:19ch}
 .qs-hero p{font-size:18px;color:var(--muted);max-width:56ch;margin:16px 0 0}
 .qs-sec{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:12px 48px;padding:34px 0;border-top:1px solid var(--line)}
@@ -228,3 +228,21 @@ dialog::backdrop{background:rgba(17,48,42,.55)}
 .qs-oferta h2{font-size:clamp(22px,3vw,30px);line-height:1.2;margin:0 0 10px;max-width:30ch}
 .qs-oferta p{max-width:68ch;margin:6px 0}
 .preco-g{background:linear-gradient(transparent 55%,var(--y) 55%);padding:0 2px}
+.qs-plano{background:#fff;border:2px solid var(--g);border-radius:14px;padding:24px;box-shadow:0 10px 30px rgba(15,107,79,.14)}
+.qs-plano h2{font-size:21px;line-height:1.25;margin:6px 0 10px}
+.qs-plano p{font-size:15px;margin:8px 0;max-width:none}
+.qs-plano-preco{margin:0!important;display:flex;align-items:baseline;gap:8px;color:var(--muted)}
+.qs-plano-preco b{font-family:var(--f-display);font-size:44px;line-height:1;color:var(--g-d);background:linear-gradient(transparent 62%,var(--y) 62%)}
+.btn.grande{width:100%;font-size:17px;padding:13px 18px;margin-top:6px}
+.plano-lista{list-style:none;padding:0;margin:14px 0 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 28px}
+.plano-lista li{padding:10px 0;border-top:1px solid var(--line)}
+@media (max-width:760px){.qs-hero .qs-plano{order:0}.plano-lista{grid-template-columns:1fr}}
+
+/* Fundo verde detalhado: a página é uma folha clara sobre o padrão verde */
+.top{box-shadow:0 2px 0 var(--y),0 6px 18px rgba(0,0,0,.18)}
+.main{background:var(--bg);width:calc(100% - 48px);max-width:1240px;margin:28px auto 28px;border-radius:16px;border:1px solid rgba(255,255,255,.55);box-shadow:0 18px 50px rgba(0,0,0,.28),inset 0 0 0 6px #fff;padding:36px 38px 56px}
+.foot{background:transparent;border-top:0;color:rgba(255,255,255,.86)}
+.foot-in{color:rgba(255,255,255,.86)}
+.foot b{color:#fff}
+@media (max-width:760px){.main{width:calc(100% - 20px);margin:14px auto;padding:22px 16px 40px;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.25),inset 0 0 0 4px #fff}}
+@media print{body{background:#fff!important}.main{box-shadow:none;border:0;margin:0;width:100%;padding:0}.foot{color:#000}.foot-in,.foot b{color:#000}}

@@ -118,6 +118,13 @@ jobs:
         run: echo "::warning::A coleta do PNCP falhou. O site foi publicado com os dados anteriores."
 
       # Remove da cópia pública arquivos soltos (como "app (1).js") e BLOQUEIA a publicação se achar uma chave secreta.
+      # Páginas públicas para o Google (licitações por categoria e estado, guias, sitemap). Se falhar, o site sai sem elas.
+      - name: Gerar páginas para o Google
+        continue-on-error: true
+        env:
+          SITE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
+        run: python collector/gerar_seo.py web/data/oportunidades.json web
+
       - name: Conferir o que vai ao ar
         run: python collector/verificar_publicacao.py web
 

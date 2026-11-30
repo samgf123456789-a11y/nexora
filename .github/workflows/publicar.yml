@@ -82,6 +82,17 @@ jobs:
         continue-on-error: true
         run: python collector/pncp_collector.py --modo publicacao --dias 1 --memoria
 
+      # Detecta editais alterados (prazo, situação, valor) para avisar quem acompanha. Roda a cada 3 horas, na coleta leve.
+      - name: Editais alterados nas últimas 24h
+        if: steps.modo.outputs.completa != 'true'
+        continue-on-error: true
+        run: |
+          if [ $(( $(date -u +%H) % 3 )) -eq 0 ]; then
+            python collector/pncp_collector.py --modo atualizacao --dias 1 --memoria
+          else
+            echo "Fora do horário das alterações (a cada 3 horas)."
+          fi
+
       # Uma vez por dia: contratos recentes (quem ganhou) e preços unitários pagos. Se falhar, vale o que já existia.
       - name: Preços pagos e fornecedores vencedores
         if: steps.modo.outputs.completa == 'true'

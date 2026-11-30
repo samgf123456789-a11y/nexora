@@ -798,10 +798,19 @@
     const cab = cabecalho("Minhas oportunidades", "As compras abertas que mais combinam com a sua empresa, escolhidas pelo seu perfil.", acao);
     if (S.perfil.tipo !== "empresa") return cab + '<section class="card"><p class="empty">Para ver as melhores oportunidades para você, conte o que a sua empresa vende.<br><a href="#conta">Preencher o perfil da empresa</a> (dá para buscar pelo CNPJ).</p></section>';
     if (S.plano !== "pago") {
-      return cab + `<div class="trava"><b>Encontramos ${lista.length} ${lista.length === 1 ? "compra aberta" : "compras abertas"} com aderência de ${LIMITE_ADERENCIA}% ou mais ao seu perfil.</b>
-        <p style="margin:6px 0 10px">No plano de R$ 1,99 por mês, elas aparecem aqui assim que são publicadas, com destaque para as novidades, e você também recebe o aviso por e-mail.</p>
-        <a class="btn primary" href="#quemsomos">Conhecer o plano</a></div>
-        ${lista.length ? `<section class="card"><h2>Exemplo do que você veria</h2>${lista.slice(0, 3).map(itemOpp).join("")}</section>` : ""}`;
+      return cab + `<section class="qs-plano plano-trava" aria-labelledby="pt-t">
+        <p class="qs-plano-preco"><b>R$ 1,99</b> <span>por mês</span></p>
+        <h2 id="pt-t">${lista.length ? `Encontramos <b>${lista.length}</b> ${lista.length === 1 ? "compra aberta" : "compras abertas"} que combinam com a sua empresa` : "Receba as oportunidades certas para a sua empresa"}</h2>
+        <ul class="plano-beneficios">
+          <li>Suas melhores oportunidades aparecem aqui, em ordem de aderência, assim que são publicadas</li>
+          <li>Novidades destacadas e contador na aba, para você ver o que chegou desde a última visita</li>
+          <li>Aviso por e-mail de cada compra nova que combina com o seu perfil</li>
+          <li>Aviso 3 dias e 1 dia antes do prazo e quando o edital muda, nas compras que você acompanha</li>
+          <li>Você escolhe: aviso na hora, resumo por dia ou resumo por semana</li>
+        </ul>
+        <button class="btn primary" data-acao="assinar" style="width:100%">Assinar</button>
+        <p class="small muted" id="assinar-msg" role="status" style="margin:10px 0 0">Ainda não estamos cobrando. O pagamento será ativado em breve.</p>
+      </section>`;
     }
     const novas = lista.filter(ehNovidade);
     const pode = "Notification" in window && Notification.permission === "default";

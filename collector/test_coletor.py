@@ -210,6 +210,26 @@ class TestMemoria(unittest.TestCase):
             r2 = {o["numero_controle_pncp"]: o for o in self._ler(c)["oportunidades"]}
             self.assertEqual(r2["c"]["primeiro_visto"], r["c"]["primeiro_visto"])  # a marca é mantida
 
+    def test_detecta_alteracao_de_prazo(self):
+        with tempfile.TemporaryDirectory() as d:
+            c = Path(d) / "o.json"
+            salvar_json([self._linha("a", situacao_nome="Divulgada")], c, memoria=True)
+            salvar_json([self._linha("a", situacao_nome="Divulgada", data_encerramento_proposta="2026-12-10T10:00:00")], c, memoria=True, modo="atualizacao")
+            o = self._ler(c)["oportunidades"][0]
+            self.assertIn("mudou de 01/12/2026 10:00 para 10/12/2026 10:00", o["alteracao"]["textos"][0])
+            # coleta seguinte sem mudança mantém o registro por alguns dias, com o mesmo id
+            salvar_json([self._linha("a", situacao_nome="Divulgada", data_encerramento_proposta="2026-12-10T10:00:00")], c, memoria=True, modo="atualizacao")
+            self.assertEqual(self._ler(c)["oportunidades"][0]["alteracao"]["id"], o["alteracao"]["id"])
+
+    def test_sem_mudanca_nao_tem_alteracao_e_atualizacao_ignora_encerradas(self):
+        with tempfile.TemporaryDirectory() as d:
+            c = Path(d) / "o.json"
+            salvar_json([self._linha("a")], c, memoria=True)
+            salvar_json([self._linha("a"), self._linha("velha", data_encerramento_proposta="2020-01-01T10:00:00")], c, memoria=True, modo="atualizacao")
+            r = {x["numero_controle_pncp"]: x for x in self._ler(c)["oportunidades"]}
+            self.assertNotIn("alteracao", r["a"])
+            self.assertNotIn("velha", r)
+
     def test_completa_sem_erro_substitui_e_com_erro_preserva(self):
         with tempfile.TemporaryDirectory() as d:
             c = Path(d) / "o.json"

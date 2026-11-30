@@ -51,7 +51,7 @@
     dados: [], demo: false, geradoEm: null, coleta: null, fonte: "",
     filtros: { q: "", uf: "", cat: "", tipo: "", vmin: "", vmax: "", prazo: "", novas: "", ordem: "prazo" },
     mostrar: PAGINA,
-    perfil: lerLocal("nexora_perfil", { tipo: "visitante", razao: "", cnpj: "", ufs: [], cats: [], palavras: "", vmin: "", vmax: "" }),
+    perfil: lerLocal("nexora_perfil", { tipo: "visitante", razao: "", cnpj: "", ufs: [], cats: [], palavras: "", vmin: "", vmax: "", excluir: "", cidades: "", mods: [], prazomin: "", freq: "imediato", urgente: true }),
     sessao: lerSessao(),
     plano: "gratis",
     busca: "",
@@ -111,14 +111,52 @@
   const $ = (sel, el) => (el || document).querySelector(sel);
 
   /* ------------------------------------------------ oportunidades salvas (acompanhamento) */
+  /* Sincronização com a nuvem (só com login): cada mudança é enviada em segundo plano; falha de rede não atrapalha o uso. */
+  const nuvemFav = new Set();   // ids que já existem na conta
+  const cabFav = () => ({ ...cabSupa(), "Content-Type": "application/json" });
+  const logadoFav = () => TEM_SUPABASE && S.sessao && ID_UUID.test(S.sessao.user.id || "");
+  async function enviarFav(id) {
+    const r = S.salvos[id]; if (!logadoFav() || !r || !ID_OK.test(id)) return;
+    const corpo = { etapa: STATUS[r.status] ? r.status : "interesse", nota: String(r.nota || "").slice(0, 500), atualizado_em: new Date().toISOString() };
+    try {
+      if (nuvemFav.has(id)) {
+        await fetch(`${SB_URL}/rest/v1/favoritas?oportunidade_id=eq.${encodeURIComponent(id)}&usuario_id=eq.${S.sessao.user.id}`, { method: "PATCH", headers: { ...cabFav(), Prefer: "return=minimal" }, body: JSON.stringify(corpo) });
+      } else {
+        const x = await fetch(`${SB_URL}/rest/v1/favoritas`, { method: "POST", headers: { ...cabFav(), Prefer: "return=minimal" }, body: JSON.stringify({ usuario_id: S.sessao.user.id, oportunidade_id: id, salvo_em: r.salvoEm || new Date().toISOString(), ...corpo }) });
+        if (x.ok || x.status === 409) nuvemFav.add(id);
+      }
+    } catch (e) { /* tenta de novo na próxima mudança ou no próximo login */ }
+  }
+  async function apagarFav(id) {
+    if (!logadoFav() || !ID_OK.test(id)) return; nuvemFav.delete(id);
+    try { await fetch(`${SB_URL}/rest/v1/favoritas?oportunidade_id=eq.${encodeURIComponent(id)}&usuario_id=eq.${S.sessao.user.id}`, { method: "DELETE", headers: cabFav() }); } catch (e) { /* idem */ }
+  }
+  // Depois do login: junta o que está na conta com o que está neste navegador (o mais recente de cada compra vence).
+  async function sincronizarFavoritas() {
+    if (!logadoFav()) return;
+    try {
+      const lista = await jget(`${SB_URL}/rest/v1/favoritas?select=oportunidade_id,etapa,nota,salvo_em,atualizado_em&limit=500`, { headers: cabSupa() });
+      if (!Array.isArray(lista)) return;
+      const remotas = new Map(); lista.forEach((f) => { if (f && ID_OK.test(String(f.oportunidade_id))) { remotas.set(f.oportunidade_id, f); nuvemFav.add(f.oportunidade_id); } });
+      remotas.forEach((f, id) => {
+        const o = S.dados.find((x) => x.numero_controle_pncp === id);
+        const loc = S.salvos[id];
+        if (!loc && o) S.salvos[id] = { status: STATUS[f.etapa] ? f.etapa : "interesse", nota: String(f.nota || "").slice(0, 500), salvoEm: f.salvo_em, o: { ...o } };
+        else if (loc && STATUS[f.etapa] && Date.parse(f.atualizado_em) > Date.parse(loc.salvoEm || 0) && (loc.status !== f.etapa || (loc.nota || "") !== (f.nota || ""))) { loc.status = f.etapa; loc.nota = String(f.nota || "").slice(0, 500); }
+      });
+      gravarSalvos();
+      for (const id of Object.keys(S.salvos)) if (!remotas.has(id)) await enviarFav(id);   // o que só existe aqui sobe para a conta
+      render();
+    } catch (e) { /* sem rede ou tabela ainda não criada: segue só com o navegador */ }
+  }
   function gravarSalvos() { gravarLocal("nexora_salvos", S.salvos); }
   function estaSalvo(id) { return !!S.salvos[id]; }
   function alternarSalvo(id) {
-    if (S.salvos[id]) { delete S.salvos[id]; gravarSalvos(); return; }
+    if (S.salvos[id]) { delete S.salvos[id]; gravarSalvos(); apagarFav(id); return; }
     const o = S.dados.find((x) => x.numero_controle_pncp === id);
     if (!o) return;
     S.salvos[id] = { status: "interesse", nota: "", salvoEm: new Date().toISOString(), o: { ...o } };
-    gravarSalvos();
+    gravarSalvos(); enviarFav(id);
   }
   // dado mais novo se a oportunidade ainda está na base; senão, a cópia guardada ao salvar
   function atual(reg, id) { return S.dados.find((x) => x.numero_controle_pncp === id) || reg.o; }
@@ -154,6 +192,11 @@
     if (p.ufs.length) { max += 25; if (p.ufs.includes(o.uf)) pts += 25; }
     const pal = norm(p.palavras).split(/[,;\n]/).map((x) => x.trim()).filter(Boolean);
     if (pal.length) { max += 25; const t = norm(o.objeto); if (pal.some((w) => t.includes(w))) pts += 25; }
+    const exc = norm(p.excluir || "").split(/[,;\n]/).map((x) => x.trim()).filter(Boolean);
+    if (exc.length && exc.some((w) => norm(o.objeto).includes(w))) return 0;
+    const cid = norm(p.cidades || "").split(/[,;\n]/).map((x) => x.trim()).filter(Boolean);
+    if (cid.length) { max += 10; if (cid.includes(norm(o.municipio || ""))) pts += 10; }
+    if ((p.mods || []).length) { max += 5; if (p.mods.includes(o.modalidade_id)) pts += 5; }
     if (p.vmin !== "" || p.vmax !== "") {
       max += 10; const v = Number(o.valor_estimado) || 0;
       if ((p.vmin === "" || v >= Number(p.vmin)) && (p.vmax === "" || v <= Number(p.vmax))) pts += 10;
@@ -252,13 +295,17 @@
     abrirSessao(j);
     try { localStorage.removeItem("nexora_sessao"); } catch (e) { /* versões antigas guardavam aqui */ }
   }
+  const listaTexto = (t) => norm(t || "").split(/[,;\n]/).map((x) => x.trim()).filter(Boolean).slice(0, 30).map((x) => x.slice(0, 60));
   async function salvarPerfilRemoto() {
     if (!TEM_SUPABASE || !S.sessao) return;
     const p = S.perfil;
     const cnpj = String(p.cnpj || "").replace(/\D/g, "");
     const r = await fetch(SB_URL + "/rest/v1/perfis?on_conflict=id", {
       method: "POST", headers: { ...cabSupa(), Prefer: "resolution=merge-duplicates,return=minimal" },
-      body: JSON.stringify({ id: S.sessao.user.id, tipo: p.tipo, razao_social: (p.razao || "").slice(0, 200) || null, cnpj: cnpj.length === 14 ? cnpj : null, ufs_interesse: p.ufs, categorias_interesse: p.cats, palavras_chave: norm(p.palavras).split(/[,;\n]/).map((x) => x.trim()).filter(Boolean), valor_min: p.vmin === "" ? null : Number(p.vmin), valor_max: p.vmax === "" ? null : Number(p.vmax), alerta_email: !!p.alerta }),
+      body: JSON.stringify({ id: S.sessao.user.id, tipo: p.tipo, razao_social: (p.razao || "").slice(0, 200) || null, cnpj: cnpj.length === 14 ? cnpj : null, ufs_interesse: p.ufs, categorias_interesse: p.cats, palavras_chave: norm(p.palavras).split(/[,;\n]/).map((x) => x.trim()).filter(Boolean), valor_min: p.vmin === "" ? null : Number(p.vmin), valor_max: p.vmax === "" ? null : Number(p.vmax), alerta_email: !!p.alerta,
+        palavras_excluir: listaTexto(p.excluir), cidades: listaTexto(p.cidades), modalidades: (p.mods || []).map(Number).filter((n) => n >= 1 && n <= 20),
+        prazo_min_dias: p.prazomin === "" || p.prazomin == null ? null : Math.max(0, Math.min(90, Number(p.prazomin) || 0)),
+        frequencia: ["imediato", "diario", "semanal"].includes(p.freq) ? p.freq : "imediato", urgente_imediato: p.urgente !== false }),
     });
     if (!r.ok) throw new Error("O servidor recusou o perfil (" + r.status + ").");   // antes: dizia "salvo" mesmo se falhasse
   }
@@ -266,17 +313,20 @@
   async function carregarPerfilRemoto() {
     if (!TEM_SUPABASE || !S.sessao || !ID_UUID.test(S.sessao.user.id || "")) return;
     try {
-      const r = await jget(`${SB_URL}/rest/v1/perfis?id=eq.${S.sessao.user.id}&select=tipo,razao_social,cnpj,ufs_interesse,categorias_interesse,palavras_chave,valor_min,valor_max,plano,alerta_email`, { headers: cabSupa() });
+      const r = await jget(`${SB_URL}/rest/v1/perfis?id=eq.${S.sessao.user.id}&select=tipo,razao_social,cnpj,ufs_interesse,categorias_interesse,palavras_chave,valor_min,valor_max,plano,alerta_email,palavras_excluir,cidades,modalidades,prazo_min_dias,frequencia,urgente_imediato`, { headers: cabSupa() });
       const d = Array.isArray(r) && r[0]; if (!d) return;
       S.plano = d.plano === "gratis" ? "gratis" : "pago";
       if (d.tipo === "empresa") {
         S.perfil = { tipo: "empresa", razao: String(d.razao_social || "").slice(0, 200), cnpj: String(d.cnpj || "").slice(0, 14),
           ufs: (d.ufs_interesse || []).filter((u) => UFS.includes(u)), cats: (d.categorias_interesse || []).filter((c) => CATEGORIAS[c]),
-          palavras: (d.palavras_chave || []).slice(0, 50).join(", ").slice(0, 600), vmin: d.valor_min == null ? "" : String(d.valor_min), vmax: d.valor_max == null ? "" : String(d.valor_max), alerta: !!d.alerta_email };
+          palavras: (d.palavras_chave || []).slice(0, 50).join(", ").slice(0, 600), vmin: d.valor_min == null ? "" : String(d.valor_min), vmax: d.valor_max == null ? "" : String(d.valor_max), alerta: !!d.alerta_email,
+          excluir: (d.palavras_excluir || []).slice(0, 30).join(", "), cidades: (d.cidades || []).slice(0, 30).join(", "), mods: (d.modalidades || []).filter((n) => Number.isInteger(n)),
+          prazomin: d.prazo_min_dias == null ? "" : String(d.prazo_min_dias), freq: ["imediato", "diario", "semanal"].includes(d.frequencia) ? d.frequencia : "imediato", urgente: d.urgente_imediato !== false };
         gravarLocal("nexora_perfil", S.perfil);
       } else { S.perfil.alerta = !!d.alerta_email; }
       render();
     } catch (e) { /* segue com o perfil do navegador */ }
+    sincronizarFavoritas();
   }
   const ID_UUID = /^[0-9a-fA-F-]{36}$/;
   async function sair() {
@@ -313,8 +363,9 @@
 
   /* ------------------------------------------------ componentes de tela */
   function selo(o) {
-    return (nova(o) ? '<span class="tag ok">Nova</span> ' : "") + seloPrazo(o);
+    return (nova(o) ? '<span class="tag ok">Nova</span> ' : "") + (alterada(o) ? '<span class="tag warn" title="' + esc(((o.alteracao && o.alteracao.textos) || []).join("; ")) + '">Edital alterado</span> ' : "") + seloPrazo(o);
   }
+  const alterada = (o) => { const a = o && o.alteracao; const t = a && Date.parse(a.em); return !!t && Date.now() - t < 7 * 864e5; };
   function seloPrazo(o) {
     const d = diasAte(o.data_encerramento_proposta);
     if (d === null) return '<span class="tag off">Prazo não informado</span>';
@@ -553,7 +604,9 @@
     </section>`;
   }
 
+  const MODALIDADES_FILTRO = [[6, "Pregão eletrônico"], [4, "Concorrência eletrônica"], [8, "Dispensa"], [12, "Credenciamento"], [7, "Pregão presencial"], [5, "Concorrência presencial"]];
   function vConta() {
+    const opt = (v, t, sel) => `<option value="${esc(v)}"${v === sel ? " selected" : ""}>${esc(t)}</option>`;
     const p = S.perfil;
     const logado = !!S.sessao;
     return cabecalho("Minha conta", "Conte o que a sua empresa vende e mostramos o que combina com ela.", "") + `
@@ -587,7 +640,22 @@
           <div class="field"><label for="p-vmax">Valor máximo (R$)</label><input id="p-vmax" name="vmax" type="number" min="0" value="${esc(p.vmax)}"></div></div>
         </div>
       </div>
-      ${logado ? `<div id="bloco-alerta" ${p.tipo === "empresa" ? "" : "hidden"} style="margin-top:16px"><label class="chip"><input type="checkbox" name="alerta"${p.alerta ? " checked" : ""}>Receber alertas por e-mail quando surgir compra nova que combina com o perfil</label>
+      <details class="filtros-finos" ${p.tipo === "empresa" ? "" : "hidden"} id="bloco-finos" style="margin-top:16px"${(p.excluir || p.cidades || (p.mods || []).length || p.prazomin) ? " open" : ""}>
+        <summary><b>Filtros finos</b> <span class="muted small">(palavras que não quer, cidades, modalidade, prazo mínimo)</span></summary>
+        <div class="grid two" style="margin-top:12px">
+          <div class="field"><label for="p-exc">Palavras que você NÃO quer (separe por vírgula)</label><input id="p-exc" name="excluir" value="${esc(p.excluir || "")}" placeholder="reforma, locação, conserto"></div>
+          <div class="field"><label for="p-cid">Cidades (separe por vírgula; vazio = todas)</label><input id="p-cid" name="cidades" value="${esc(p.cidades || "")}" placeholder="Fortaleza, Sobral"></div>
+        </div>
+        <div class="lbl" style="margin-top:12px">Modalidades que a empresa disputa <span class="muted small">(nenhuma marcada = todas)</span></div>
+        <div class="chips" style="margin:6px 0 14px">${MODALIDADES_FILTRO.map(([n, t]) => `<label class="chip"><input type="checkbox" name="mods" value="${n}"${(p.mods || []).includes(n) ? " checked" : ""}>${esc(t)}</label>`).join("")}</div>
+        <div class="field" style="max-width:260px"><label for="p-pm">Prazo mínimo para participar (dias)</label><input id="p-pm" name="prazomin" type="number" min="0" max="90" value="${esc(p.prazomin || "")}" placeholder="ex.: 5"></div>
+        <p class="small muted" style="margin:6px 0 0;max-width:70ch">Com 5 dias, compras que fecham antes disso não aparecem nos alertas, porque dá pouco tempo para montar a proposta.</p>
+      </details>
+      ${logado ? `<div id="bloco-alerta" ${p.tipo === "empresa" ? "" : "hidden"} style="margin-top:16px"><label class="chip"><input type="checkbox" name="alerta"${p.alerta ? " checked" : ""}>Receber alertas por e-mail: compras novas que combinam com o perfil, prazos chegando e mudanças nas compras que você acompanha</label>
+        <div class="grid two" style="margin-top:12px;max-width:640px">
+          <div class="field"><label for="p-freq">Com que frequência?</label><select id="p-freq" name="freq">${opt("imediato", "Na hora (a cada nova compra)", p.freq)}${opt("diario", "Um resumo por dia (de manhã)", p.freq)}${opt("semanal", "Um resumo por semana", p.freq)}</select></div>
+          <label class="chip" style="align-self:end"><input type="checkbox" name="urgente"${p.urgente !== false ? " checked" : ""}>Avisar na hora se faltar 3 dias ou menos</label>
+        </div>
         <p class="small muted" style="margin:6px 0 0;max-width:70ch">${S.plano === "pago" ? "Seu plano pago está ativo: os avisos chegam no e-mail da sua conta." : "Os alertas só são enviados no plano pago, que ainda não está à venda. Você já pode deixar marcado."} Para parar, é só desmarcar aqui.</p></div>` : ""}
       <p style="margin:18px 0 0"><button class="btn primary">Salvar perfil</button> <span id="p-ok" class="small muted" role="status"></span></p>
     </form>`;
@@ -797,13 +865,13 @@
     if (t.closest("#filtros-forn")) { S.fq[t.name] = t.value; S.fq.mostrar = 30; render(true); return; }
     if (t.closest("#filtros-mkt")) { S.mkt[t.name] = t.value; S.mkt.mostrar = 30; render(true); return; }
     if (t.closest("#filtros")) { S.filtros[t.name] = t.value; S.mostrar = PAGINA; render(true); }
-    if (t.classList && t.classList.contains("nota") && S.salvos[t.dataset.id]) { S.salvos[t.dataset.id].nota = t.value; gravarSalvos(); } // sem redesenhar, para não perder o cursor
+    if (t.classList && t.classList.contains("nota") && S.salvos[t.dataset.id]) { S.salvos[t.dataset.id].nota = t.value; gravarSalvos(); clearTimeout(S._tn); const idn = t.dataset.id; S._tn = setTimeout(() => enviarFav(idn), 1200); } // sem redesenhar, para não perder o cursor
   });
   document.addEventListener("change", (e) => {
     const t = e.target;
     if (t.id === "r-dias") { S.relDias = t.value; render(); }
     if (t.classList && t.classList.contains("status-sel") && S.salvos[t.dataset.id] && STATUS[t.value]) {
-      S.salvos[t.dataset.id].status = t.value; gravarSalvos(); render();
+      S.salvos[t.dataset.id].status = t.value; gravarSalvos(); enviarFav(t.dataset.id); render();
     }
     if (t.id === "busca-cat") {
       // trocar a categoria vale para o que já está digitado no campo (e não apaga o texto)
@@ -815,7 +883,7 @@
       const cats = TIPOS_EMPRESA[t.dataset.tipo] || [];
       if (t.checked) cats.forEach((c) => { const box = document.querySelector(`input[name=cats][value="${c}"]`); if (box) box.checked = true; });
     }
-    if (t.name === "tipo" && t.closest("#form-perfil")) { $("#bloco-empresa").hidden = t.value !== "empresa"; const ba = $("#bloco-alerta"); if (ba) ba.hidden = t.value !== "empresa"; }
+    if (t.name === "tipo" && t.closest("#form-perfil")) { $("#bloco-empresa").hidden = t.value !== "empresa"; const ba = $("#bloco-alerta"); if (ba) ba.hidden = t.value !== "empresa"; const bf = $("#bloco-finos"); if (bf) bf.hidden = t.value !== "empresa"; }
   });
   document.addEventListener("submit", (e) => {
     const f = e.target;
@@ -823,7 +891,8 @@
     if (f.id === "form-perfil") {
       e.preventDefault();
       const d = new FormData(f);
-      S.perfil = { tipo: d.get("tipo") || "visitante", razao: d.get("razao") || "", cnpj: d.get("cnpj") || "", ufs: d.getAll("ufs"), cats: d.getAll("cats"), palavras: d.get("palavras") || "", alerta: d.get("alerta") === "on", vmin: d.get("vmin") || "", vmax: d.get("vmax") || "" };
+      S.perfil = { tipo: d.get("tipo") || "visitante", razao: d.get("razao") || "", cnpj: d.get("cnpj") || "", ufs: d.getAll("ufs"), cats: d.getAll("cats"), palavras: d.get("palavras") || "", alerta: d.get("alerta") === "on", vmin: d.get("vmin") || "", vmax: d.get("vmax") || "",
+        excluir: d.get("excluir") || "", cidades: d.get("cidades") || "", mods: d.getAll("mods").map(Number), prazomin: d.get("prazomin") || "", freq: d.get("freq") || "imediato", urgente: d.has("freq") ? d.get("urgente") === "on" : S.perfil.urgente !== false };
       gravarLocal("nexora_perfil", S.perfil);
       $("#p-ok").textContent = "Salvando…";
       salvarPerfilRemoto().then(() => { $("#p-ok").textContent = "Perfil salvo."; }).catch(() => { $("#p-ok").textContent = "Salvo neste navegador. Não foi possível salvar na nuvem agora."; });
@@ -848,7 +917,7 @@
     if (a === "ver-orgao") { S.filtros = { q: (b.dataset.q || "").slice(0, 200), uf: UFS.includes(b.dataset.uf) ? b.dataset.uf : "", cat: "", tipo: "", vmin: "", vmax: "", prazo: "", novas: "", ordem: "prazo" }; S.mostrar = PAGINA; location.hash = "#radar"; return; }
     if (a === "mais") { S.mostrar += PAGINA; render(); }
     if (a === "salvar" && ID_OK.test(b.dataset.id || "")) { alternarSalvo(b.dataset.id); render(); }
-    if (a === "remover" && ID_OK.test(b.dataset.id || "")) { delete S.salvos[b.dataset.id]; gravarSalvos(); render(); }
+    if (a === "remover" && ID_OK.test(b.dataset.id || "")) { delete S.salvos[b.dataset.id]; gravarSalvos(); apagarFav(b.dataset.id); render(); }
     if (a === "acfiltro") { S.acompFiltro = b.dataset.v || ""; render(); }
     if (a === "imprimir") window.print();
     if (a === "csv") {
@@ -859,15 +928,16 @@
     if (a === "sair") sair();
   });
 
-  let emailPendente = "", esperaReenvio = null;
+  let emailPendente = "", esperaReenvio = null, modoRec = false;
   function telaCodigo(ligada, msg) {
     $("#lg-campos").hidden = ligada; $("#lg-botoes").style.display = ligada ? "none" : "flex";
     $("#lg-codigo").hidden = !ligada; const bc = $("#lg-botoes-cod"); bc.hidden = !ligada; bc.style.display = ligada ? "flex" : "none";
-    $("#login-titulo").textContent = ligada ? "Confirme o seu e-mail" : "Entrar na Ferramenta Licitações";
+    $("#login-titulo").textContent = ligada ? (modoRec ? "Criar uma nova senha" : "Confirme o seu e-mail") : "Entrar na Ferramenta Licitações";
+    $("#lg-nova-box").hidden = !(ligada && modoRec); $("#lg-nova").value = "";
     $("#lg-cod-msg").textContent = ligada ? msg : ""; $("#lg-cod").value = "";
     if (ligada) setTimeout(() => $("#lg-cod").focus(), 50);
   }
-  function resetLogin() { emailPendente = ""; telaCodigo(false); $("#lg-erro").textContent = ""; $("#lg-senha").value = ""; }
+  function resetLogin() { modoRec = false; emailPendente = ""; telaCodigo(false); $("#lg-erro").textContent = ""; $("#lg-senha").value = ""; }
   function contagemReenvio() {
     const b = $("#lg-reenviar"); let n = 60; clearInterval(esperaReenvio); b.disabled = true;
     esperaReenvio = setInterval(() => { n--; if (n <= 0) { clearInterval(esperaReenvio); b.disabled = false; b.textContent = "Reenviar código"; } else b.textContent = `Reenviar código (${n}s)`; }, 1000);
@@ -886,10 +956,28 @@
       } else $("#lg-erro").textContent = err.message;
     }
   }
+  async function esqueciSenha() {
+    const email = $("#lg-email").value.trim(); $("#lg-erro").textContent = "";
+    if (!email) { $("#lg-erro").textContent = "Digite o seu e-mail no campo acima e clique em “Esqueci a senha” de novo."; return; }
+    const { ok, j } = await postAuth("/auth/v1/recover", { email });
+    if (!ok && /seconds|rate/i.test(String(j.msg || j.message || ""))) { $("#lg-erro").textContent = "Aguarde um minuto para pedir outro código."; return; }
+    modoRec = true; emailPendente = email;   // a resposta é sempre a mesma, exista a conta ou não
+    telaCodigo(true, `Se existir uma conta com ${email}, enviamos um código para ele. Digite o código e escolha uma nova senha. Confira também a caixa de spam.`);
+    contagemReenvio();
+  }
+  async function trocarSenha(cod) {
+    const nova = $("#lg-nova").value;
+    if (nova.length < 10 || nova.length > 72) { $("#lg-erro").textContent = "Escolha uma senha de 10 a 72 caracteres."; return; }
+    const v = await postAuth("/auth/v1/verify", { type: "recovery", email: emailPendente, token: cod });
+    if (!v.ok || !v.j.access_token) throw new Error("Código incorreto ou vencido. Confira os números ou peça um novo código.");
+    const r = await fetch(SB_URL + "/auth/v1/user", { method: "PUT", headers: { apikey: SB_KEY, Authorization: "Bearer " + v.j.access_token, "Content-Type": "application/json" }, body: JSON.stringify({ password: nova }) });
+    if (!r.ok) { let m = ""; try { m = (await r.json()).msg || ""; } catch (e) { /* sem corpo */ } throw new Error(/same|different/i.test(m) ? "Escolha uma senha diferente da anterior." : "Não foi possível salvar a nova senha. Use uma senha mais longa e diferente das que já usou."); }
+    abrirSessao(v.j);
+  }
   async function confirmarCodigo() {
     const cod = $("#lg-cod").value.replace(/\s/g, ""); $("#lg-erro").textContent = "";
     if (!/^[0-9]{6,10}$/.test(cod)) { $("#lg-erro").textContent = "Digite o código com 6 a 10 números."; return; }
-    try { await verificarCodigo(emailPendente, cod); $("#dlg-login").close(); render(); carregarPerfilRemoto(); }
+    try { if (modoRec) await trocarSenha(cod); else await verificarCodigo(emailPendente, cod); if (!S.sessao) return; $("#dlg-login").close(); render(); carregarPerfilRemoto(); }
     catch (err) { $("#lg-erro").textContent = err.message; }
   }
   $("#form-login").addEventListener("submit", (e) => {
@@ -900,11 +988,11 @@
   });
   $("#lg-criar").addEventListener("click", () => enviarLogin("criar"));
   $("#lg-confirmar").addEventListener("click", confirmarCodigo);
-  $("#lg-reenviar").addEventListener("click", async () => { $("#lg-erro").textContent = ""; try { await reenviarCodigo(emailPendente); $("#lg-cod-msg").textContent = "Enviamos um novo código. Use o mais recente."; contagemReenvio(); } catch (e) { $("#lg-erro").textContent = e.message; } });
+  $("#lg-esqueci").addEventListener("click", esqueciSenha);
+  $("#lg-reenviar").addEventListener("click", async () => { $("#lg-erro").textContent = ""; try { if (modoRec) await postAuth("/auth/v1/recover", { email: emailPendente }); else await reenviarCodigo(emailPendente); $("#lg-cod-msg").textContent = "Enviamos um novo código. Use o mais recente."; contagemReenvio(); } catch (e) { $("#lg-erro").textContent = e.message; } });
   $("#dlg-login").addEventListener("close", resetLogin);
   window.addEventListener("hashchange", () => { render(); window.scrollTo(0, 0); });
 
-  carregar().then(() => render());
-  carregarPerfilRemoto();
+  carregar().then(() => { render(); carregarPerfilRemoto(); });
   carregarPrecos().then(() => { if (["pesquisa", "mercado"].includes(viewAtual())) render(true); });
 })();

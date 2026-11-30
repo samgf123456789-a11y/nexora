@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Coletor Avanço Licitações — consulta a API pública do PNCP e grava oportunidades.
+"""Coletor Ferramenta Licitações — consulta a API pública do PNCP e grava oportunidades.
 
 Usa apenas a biblioteca padrão do Python (sem pip install).
 
@@ -41,7 +41,7 @@ PORTAL = "https://pncp.gov.br/app/editais"
 MODALIDADES_PADRAO = [4, 5, 6, 7, 8, 12]
 OBJETO_MAX_JSON = 600  # o JSON do site guarda o objeto resumido; o Supabase guarda inteiro
 TAMANHO_PAGINA = 50
-UA = "AvancoLicitacoes/0.1 (coletor de dados abertos do PNCP)"
+UA = "FerramentaLicitacoes/0.1 (coletor de dados abertos do PNCP)"
 
 
 # ---------------------------------------------------------------- HTTP
@@ -175,6 +175,10 @@ def coletar(modo: str, ufs: list[str | None], modalidades: list[int], dias: int,
             if modo == "abertas":
                 endpoint = "contratacoes/proposta"
                 params["dataFinal"] = (hoje + timedelta(days=180)).strftime("%Y%m%d")
+            elif modo == "atualizacao":   # editais retificados, adiados, suspensos... nos últimos dias
+                endpoint = "contratacoes/atualizacao"
+                params["dataInicial"] = (hoje - timedelta(days=dias)).strftime("%Y%m%d")
+                params["dataFinal"] = hoje.strftime("%Y%m%d")
             else:
                 endpoint = "contratacoes/publicacao"
                 params["dataInicial"] = (hoje - timedelta(days=dias)).strftime("%Y%m%d")
@@ -216,6 +220,44 @@ def _ler_oportunidades(caminho: Path) -> tuple[list[dict], dict]:
         return [], {}
 
 
+def _fmt_data(v) -> str:
+    """'2026-12-01T10:00:00' -> '01/12/2026 10:00'."""
+    v = str(v or "")
+    if len(v) < 10:
+        return "sem data"
+    d = f"{v[8:10]}/{v[5:7]}/{v[0:4]}"
+    return d + (f" {v[11:16]}" if len(v) >= 16 and v[11:16] != "00:00" else "")
+
+
+def _detectar_alteracao(antigo: dict | None, novo: dict, agora: str) -> dict | None:
+    """Compara com a coleta anterior. Devolve {"em", "id", "textos"} se prazo, abertura, situação ou valor mudaram.
+    Uma alteração já registrada é mantida por 7 dias (para o aviso por e-mail ter tempo de sair)."""
+    if not antigo:
+        return None
+    textos = []
+    for campo, rotulo in (("data_encerramento_proposta", "Prazo para enviar propostas"), ("data_abertura_proposta", "Abertura das propostas")):
+        a, b = antigo.get(campo), novo.get(campo)
+        if a and b and a != b:
+            textos.append(f"{rotulo} mudou de {_fmt_data(a)} para {_fmt_data(b)}")
+    a, b = antigo.get("situacao_nome"), novo.get("situacao_nome")
+    if a and b and a != b:
+        textos.append(f"Situação mudou de “{a}” para “{b}”")
+    va, vb = antigo.get("valor_estimado"), novo.get("valor_estimado")
+    try:
+        if va and vb and abs(float(va) - float(vb)) / float(va) > 0.005:
+            textos.append("O valor estimado foi alterado")
+    except (TypeError, ValueError, ZeroDivisionError):
+        pass
+    if textos:
+        import hashlib
+        h = hashlib.sha1("|".join(textos).encode()).hexdigest()[:10]
+        return {"em": agora, "id": h, "textos": textos}
+    ant = antigo.get("alteracao")
+    if ant and ant.get("em") and ant["em"] >= (datetime.now(timezone.utc) - timedelta(days=7)).strftime("%Y-%m-%dT%H:%M:%SZ"):
+        return ant
+    return None
+
+
 def salvar_json(linhas: list[dict], caminho: Path, acrescentar: bool = False,
                 memoria: bool = False, modo: str = "abertas", erros: list[str] | None = None) -> None:
     """Grava o JSON do site.
@@ -234,7 +276,19 @@ def salvar_json(linhas: list[dict], caminho: Path, acrescentar: bool = False,
         antigas, meta_antiga = _ler_oportunidades(caminho)
     por_id_antigo = {o["numero_controle_pncp"]: o for o in antigas if o.get("numero_controle_pncp")}
 
-    juntar = acrescentar or (memoria and (modo == "publicacao" or bool(erros)))
+    juntar = acrescentar or (memoria and (modo in ("publicacao", "atualizacao") or bool(erros)))
+    if modo == "atualizacao":
+        # uma atualização de edital que já encerrou não interessa
+        hoje_iso = date.today().isoformat()
+        linhas = [o for o in linhas if o["numero_controle_pncp"] in por_id_antigo
+                  or not o.get("data_encerramento_proposta") or o["data_encerramento_proposta"][:10] >= hoje_iso]
+    if memoria and por_id_antigo:
+        for o in linhas:
+            alt = _detectar_alteracao(por_id_antigo.get(o["numero_controle_pncp"]), o, agora)
+            if alt:
+                o["alteracao"] = alt
+            else:
+                o.pop("alteracao", None)
     if juntar:
         por_id = dict(por_id_antigo)
         por_id.update({o["numero_controle_pncp"]: o for o in linhas})  # o mais novo vence
@@ -334,9 +388,9 @@ def enviar_supabase(linhas: list[dict]) -> None:
 
 # ---------------------------------------------------------------- CLI
 def main(argv=None) -> int:
-    p = argparse.ArgumentParser(description="Coletor de oportunidades do PNCP — Avanço Licitações")
-    p.add_argument("--modo", choices=["abertas", "publicacao"], default="abertas",
-                   help="abertas = propostas em aberto; publicacao = publicadas nos últimos --dias")
+    p = argparse.ArgumentParser(description="Coletor de oportunidades do PNCP — Ferramenta Licitações")
+    p.add_argument("--modo", choices=["abertas", "publicacao", "atualizacao"], default="abertas",
+                   help="abertas = propostas em aberto; publicacao = publicadas nos últimos --dias; atualizacao = alteradas nos últimos --dias")
     p.add_argument("--ufs", default="", help="siglas separadas por vírgula (vazio = Brasil todo)")
     p.add_argument("--modalidades", default=",".join(map(str, MODALIDADES_PADRAO)),
                    help="códigos PNCP de modalidade (4, 6 e 8 por padrão)")
@@ -361,7 +415,7 @@ def main(argv=None) -> int:
     ufs = [u.strip().upper() for u in a.ufs.split(",") if u.strip()] or [None]
     mods = [int(m) for m in a.modalidades.split(",") if m.strip()]
 
-    print(f"Avanço Licitações coletor | modo={a.modo} | UFs={ufs} | modalidades={mods}")
+    print(f"Ferramenta Licitações coletor | modo={a.modo} | UFs={ufs} | modalidades={mods}")
     erros: list[str] = []
     linhas = coletar(a.modo, ufs, mods, a.dias, a.limite_paginas, incluir_outros=a.incluir_outros, erros=erros)
     if erros:

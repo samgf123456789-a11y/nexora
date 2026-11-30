@@ -94,6 +94,14 @@ class T(unittest.TestCase):
         m = ea.montar_email([("Novas", [(op(1, link_pncp="javascript:alert(1)"), "")])], "a@b.com", "c@d.com", "", "x")
         self.assertNotIn("javascript:", m.get_body(("html",)).get_content())
 
+    def test_so_busca_quem_esta_com_plano_valido(self):
+        pedidos = []
+        def req(base, chave, caminho, metodo="GET", corpo=None):
+            pedidos.append(caminho); return []
+        ea.executar([op(1)], ENV, req=req, smtp_factory=lambda: FakeSMTP(), agora=AGORA)
+        q = [c for c in pedidos if "/rest/v1/perfis" in c][0]
+        self.assertIn("plano=neq.gratis", q); self.assertIn("plano_ate=gt.2026-11-25T12:00:00Z", q)
+
     def test_resumo_diario_espera_horario_e_periodo(self):
         P = dict(P0, frequencia="diario", urgente_imediato=False)
         manha = datetime(2026, 11, 25, 5, 0, tzinfo=timezone.utc)       # 02h em Brasília

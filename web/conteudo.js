@@ -54,14 +54,14 @@ window.NEXORA_CONTEUDO = {
         { p: "O que é a “compatibilidade” que aparece nas oportunidades?",
           r: "É uma nota de 0 a 100 que compara cada oportunidade com o perfil da sua empresa. Ela leva em conta as categorias que você vende, os estados em que atua, as suas palavras-chave e a faixa de valor que lhe interessa. Quanto mais perto de 100, mais a compra combina com o seu perfil.\n\nA nota só aparece depois que você preenche o perfil na tela Minha conta. É uma ajuda para você priorizar a leitura, não uma garantia de que você pode participar: o edital ainda precisa ser conferido." },
         { p: "Quanto custa o plano pago e o que ele inclui?",
-          r: "O plano pago custa R$ 1,99 por mês e tem uma função: avisar você por e-mail, na hora, quando surgir uma compra pública nova que combina com a sua empresa. Você diz o que vende, em quais estados e cidades atua, a faixa de valor, as palavras que não quer e a modalidade. Escolhe se prefere o aviso na hora ou um resumo por dia ou por semana. Também avisamos 3 dias e 1 dia antes do prazo das compras que você acompanha, e quando o edital delas muda (prazo, valor ou situação).\n\nTodo o resto da ferramenta é gratuito: pesquisar produtos, ver os preços pagos pelo governo, usar o radar, consultar órgãos e fornecedores.\n\nHoje nada é cobrado. O plano só começa quando o login, o pagamento e o envio de e-mails estiverem ativados." },
+          r: "O plano pago custa R$ 9,99 por mês, com a primeira semana grátis, e tem uma função: avisar você por e-mail, na hora, quando surgir uma compra pública nova que combina com a sua empresa. Você diz o que vende, em quais estados e cidades atua, a faixa de valor, as palavras que não quer e a modalidade. Escolhe se prefere o aviso na hora ou um resumo por dia ou por semana. Também avisamos 3 dias e 1 dia antes do prazo das compras que você acompanha, e quando o edital delas muda (prazo, valor ou situação).\n\nTodo o resto da ferramenta é gratuito: pesquisar produtos, ver os preços pagos pelo governo, usar o radar, consultar órgãos e fornecedores.\n\nHoje nada é cobrado. O plano só começa quando o login, o pagamento e o envio de e-mails estiverem ativados." },
       ],
     },
   ],
 
   // status: agora | parcial | andamento | planejado
   planos: {
-    preco: { valor: "R$ 1,99", periodo: "por mês" },
+    preco: { valor: "R$ 9,99", periodo: "por mês" },
     gratis: [
       { t: "Pesquisa de produtos: onde e quanto o governo compra", s: "agora" },
       { t: "Radar com filtros por estado, categoria, tipo, valor e prazo", s: "agora" },

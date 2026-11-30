@@ -51,7 +51,7 @@
     dados: [], demo: false, geradoEm: null, coleta: null, fonte: "",
     filtros: { q: "", uf: "", cat: "", tipo: "", vmin: "", vmax: "", prazo: "", novas: "", ordem: "prazo" },
     mostrar: PAGINA,
-    perfil: lerLocal("nexora_perfil", { tipo: "visitante", razao: "", cnpj: "", ufs: [], cats: [], palavras: "", vmin: "", vmax: "", excluir: "", cidades: "", mods: [], prazomin: "", freq: "imediato", urgente: true }),
+    perfil: lerLocal("nexora_perfil", { tipo: "visitante", razao: "", cnpj: "", ufs: [], cats: [], palavras: "", vmin: "", vmax: "", excluir: "", cidades: "", mods: [], prazomin: "", freq: "imediato", urgente: true, cnaeCats: [] }),
     sessao: lerSessao(),
     plano: "gratis",
     busca: "",
@@ -185,24 +185,33 @@
   }
 
   /* compatibilidade 0–100 com o perfil da empresa */
-  function compat(o) {
+  function aderencia(o) {
     const p = S.perfil; if (p.tipo !== "empresa") return null;
+    const motivos = [], avisos = [];
     let pts = 0, max = 0;
-    if (p.cats.length) { max += 40; if (p.cats.includes(o.categoria)) pts += 40; }
-    if (p.ufs.length) { max += 25; if (p.ufs.includes(o.uf)) pts += 25; }
-    const pal = norm(p.palavras).split(/[,;\n]/).map((x) => x.trim()).filter(Boolean);
-    if (pal.length) { max += 25; const t = norm(o.objeto); if (pal.some((w) => t.includes(w))) pts += 25; }
-    const exc = norm(p.excluir || "").split(/[,;\n]/).map((x) => x.trim()).filter(Boolean);
-    if (exc.length && exc.some((w) => norm(o.objeto).includes(w))) return 0;
-    const cid = norm(p.cidades || "").split(/[,;\n]/).map((x) => x.trim()).filter(Boolean);
-    if (cid.length) { max += 10; if (cid.includes(norm(o.municipio || ""))) pts += 10; }
-    if ((p.mods || []).length) { max += 5; if (p.mods.includes(o.modalidade_id)) pts += 5; }
+    const cnae = p.cnaeCats || [];
+    if (p.cats.length || cnae.length) {
+      max += 40;
+      if (p.cats.includes(o.categoria)) { pts += 40; motivos.push("É um tipo de produto que sua empresa vende"); }
+      else if (cnae.includes(o.categoria)) { pts += 30; motivos.push("Combina com a atividade (CNAE) do seu CNPJ"); }
+      else avisos.push("Categoria diferente do que sua empresa vende");
+    }
+    if (p.ufs.length) { max += 25; if (p.ufs.includes(o.uf)) { pts += 25; motivos.push("Fica em um estado que você atende (" + o.uf + ")"); } else avisos.push("Fora dos estados que você atende"); }
+    const lista = (t) => norm(t || "").split(/[,;\n]/).map((x) => x.trim()).filter(Boolean);
+    const pal = lista(p.palavras), texto = norm(o.objeto);
+    if (pal.length) { max += 25; const w = pal.find((x) => texto.includes(x)); if (w) { pts += 25; motivos.push("Cita a palavra-chave \"" + w + "\""); } else avisos.push("Não cita nenhuma das suas palavras-chave"); }
+    const exc = lista(p.excluir).find((x) => texto.includes(x));
+    if (exc) return { nota: 0, motivos: [], avisos: ["Cita a palavra que você não quer: \"" + exc + "\""] };
+    const cid = lista(p.cidades);
+    if (cid.length) { max += 10; if (cid.includes(norm(o.municipio || ""))) { pts += 10; motivos.push("Fica em uma cidade que você escolheu"); } else avisos.push("Fora das cidades que você escolheu"); }
+    if ((p.mods || []).length) { max += 5; if (p.mods.includes(o.modalidade_id)) { pts += 5; motivos.push("Modalidade que você disputa"); } else avisos.push("Modalidade que você não marcou"); }
     if (p.vmin !== "" || p.vmax !== "") {
       max += 10; const v = Number(o.valor_estimado) || 0;
-      if ((p.vmin === "" || v >= Number(p.vmin)) && (p.vmax === "" || v <= Number(p.vmax))) pts += 10;
+      if ((p.vmin === "" || v >= Number(p.vmin)) && (p.vmax === "" || v <= Number(p.vmax))) { pts += 10; motivos.push("Valor dentro da sua faixa"); } else avisos.push("Valor fora da sua faixa");
     }
-    return max ? Math.round(pts / max * 100) : null;
+    return { nota: max ? Math.round(pts / max * 100) : null, motivos, avisos };
   }
+  const compat = (o) => { const a = aderencia(o); return a ? a.nota : null; };
 
   /* ------------------------------------------------ dados */
   async function jget(url, opts) { const r = await fetch(url, opts); if (!r.ok) throw new Error(r.status); return r.json(); }
@@ -321,7 +330,7 @@
           ufs: (d.ufs_interesse || []).filter((u) => UFS.includes(u)), cats: (d.categorias_interesse || []).filter((c) => CATEGORIAS[c]),
           palavras: (d.palavras_chave || []).slice(0, 50).join(", ").slice(0, 600), vmin: d.valor_min == null ? "" : String(d.valor_min), vmax: d.valor_max == null ? "" : String(d.valor_max), alerta: !!d.alerta_email,
           excluir: (d.palavras_excluir || []).slice(0, 30).join(", "), cidades: (d.cidades || []).slice(0, 30).join(", "), mods: (d.modalidades || []).filter((n) => Number.isInteger(n)),
-          prazomin: d.prazo_min_dias == null ? "" : String(d.prazo_min_dias), freq: ["imediato", "diario", "semanal"].includes(d.frequencia) ? d.frequencia : "imediato", urgente: d.urgente_imediato !== false };
+          prazomin: d.prazo_min_dias == null ? "" : String(d.prazo_min_dias), freq: ["imediato", "diario", "semanal"].includes(d.frequencia) ? d.frequencia : "imediato", urgente: d.urgente_imediato !== false, cnaeCats: S.perfil.cnaeCats || [] };
         gravarLocal("nexora_perfil", S.perfil);
       } else { S.perfil.alerta = !!d.alerta_email; }
       render();
@@ -433,7 +442,7 @@
       <div class="side-r">
         <span class="val">${Number(o.valor_estimado) > 0 ? brl(o.valor_estimado) : '<span class="small muted" title="Valor não informado ou sigiloso no edital">Valor não informado</span>'}</span>
         ${selo(o)}
-        ${c !== null ? `<span class="score">${c}% de compatibilidade</span>` : ""}
+        ${c !== null ? `<details class="aderencia"><summary class="score">Aderência ${c}% <span class="muted small">(por quê?)</span></summary>${(() => { const ad = aderencia(o); return (ad.motivos.length ? `<ul class="ad-sim">${ad.motivos.map((m) => `<li>${esc(m)}</li>`).join("")}</ul>` : "") + (ad.avisos.length ? `<ul class="ad-nao">${ad.avisos.map((m) => `<li>${esc(m)}</li>`).join("")}</ul>` : ""); })()}</details>` : ""}
         <div class="acoes">
           ${link ? `<a class="btn sm" href="${esc(link)}" target="_blank" rel="noopener noreferrer">Ver edital</a>` : '<span class="small muted">Sem link (demonstração)</span>'}
           ${proposta ? `<a class="btn sm primary" href="${esc(proposta)}" target="_blank" rel="noopener noreferrer">Enviar proposta</a>` : ""}
@@ -505,7 +514,7 @@
       <div class="field"><label for="f-vmax">Valor máximo (R$)</label><input id="f-vmax" name="vmax" type="number" min="0" step="1000" value="${esc(f.vmax)}"></div>
       <div class="field"><label for="f-prazo">Prazo</label><select id="f-prazo" name="prazo">${opt("", "Qualquer", f.prazo)}${opt("3", "Até 3 dias", f.prazo)}${opt("7", "Até 7 dias", f.prazo)}${opt("15", "Até 15 dias", f.prazo)}${opt("30", "Até 30 dias", f.prazo)}</select></div>
       <div class="field"><label for="f-novas">Novidades</label><select id="f-novas" name="novas">${opt("", "Todas", f.novas)}${opt("1", "Só as novas (24 h)", f.novas)}</select></div>
-      <div class="field"><label for="f-ordem">Ordenar por</label><select id="f-ordem" name="ordem">${opt("prazo", "Prazo mais próximo", f.ordem)}${opt("valor", "Maior valor", f.ordem)}${opt("recentes", "Mais recentes", f.ordem)}${S.perfil.tipo === "empresa" ? opt("compat", "Compatibilidade", f.ordem) : ""}</select></div>
+      <div class="field"><label for="f-ordem">Ordenar por</label><select id="f-ordem" name="ordem">${opt("prazo", "Prazo mais próximo", f.ordem)}${opt("valor", "Maior valor", f.ordem)}${opt("recentes", "Mais recentes", f.ordem)}${S.perfil.tipo === "empresa" ? opt("compat", "Aderência ao meu perfil", f.ordem) : ""}</select></div>
       <div class="field"><button type="button" class="btn" data-acao="limpar">Limpar filtros</button></div>
     </form>
     <p class="muted small" style="margin:12px 2px" role="status">${lista.length} oportunidade${lista.length === 1 ? "" : "s"} encontrada${lista.length === 1 ? "" : "s"}</p>
@@ -604,6 +613,58 @@
     </section>`;
   }
 
+  /* ---- cadastro por CNPJ: a atividade (CNAE) da empresa sugere categorias e palavras-chave */
+  const CNAE_DIV = { "10": "alimentos_bebidas", "11": "alimentos_bebidas", "13": "uniformes_vestuario", "14": "uniformes_vestuario", "17": "escritorio_papelaria", "18": "escritorio_papelaria",
+    "21": "saude_medicamentos", "26": "informatica_impressao", "27": "eletrico_telecom", "31": "mobiliario", "33": "servicos_gerais", "41": "construcao_obras", "42": "construcao_obras", "43": "construcao_obras",
+    "45": "veiculos_combustiveis", "58": "tecnologia_software", "61": "eletrico_telecom", "62": "tecnologia_software", "63": "tecnologia_software", "80": "servicos_gerais", "81": "limpeza_higiene", "82": "servicos_gerais",
+    "85": "educacao_esporte", "86": "saude_medicamentos", "01": "ferramentas_agro", "02": "ferramentas_agro", "25": "ferramentas_agro", "28": "ferramentas_agro", "96": "servicos_gerais" };
+  const CNAE_GRUPO = { "461": null, "464": "saude_medicamentos", "4641": "uniformes_vestuario", "4647": "escritorio_papelaria", "4649": "casa_utensilios", "4651": "informatica_impressao", "4652": "eletrico_telecom", "4673": "construcao_obras", "4681": "veiculos_combustiveis", "4684": "limpeza_higiene",
+    "4711": "alimentos_bebidas", "4712": "alimentos_bebidas", "4721": "alimentos_bebidas", "4731": "veiculos_combustiveis", "4741": "construcao_obras", "4744": "construcao_obras", "4751": "informatica_impressao", "4752": "eletrico_telecom", "4753": "casa_utensilios", "4754": "mobiliario", "4755": "uniformes_vestuario", "4756": "eletrico_telecom", "4759": "casa_utensilios",
+    "4761": "escritorio_papelaria", "4771": "saude_medicamentos", "4772": "limpeza_higiene", "4781": "uniformes_vestuario", "4789": null, "2061": "limpeza_higiene", "2062": "limpeza_higiene", "2063": "limpeza_higiene" };
+  function categoriaDoCnae(codigo) {
+    const c = String(codigo || "").replace(/\D/g, "");
+    if (c.length < 4) return null;
+    for (const n of [4, 3]) { const k = c.slice(0, n); if (k in CNAE_GRUPO) return CNAE_GRUPO[k]; }
+    return CNAE_DIV[c.slice(0, 2)] || null;
+  }
+  function cnpjValido(v) {
+    const d = String(v || "").replace(/\D/g, ""); if (d.length !== 14 || /^(\d)\1+$/.test(d)) return false;
+    const dv = (n) => { let t = 0, pe = n - 7; for (let i = 0; i < n; i++) { t += Number(d[i]) * pe--; if (pe < 2) pe = 9; } const r = t % 11; return r < 2 ? 0 : 11 - r; };
+    return dv(12) === Number(d[12]) && dv(13) === Number(d[13]);
+  }
+  // Termos de busca a partir do nome das atividades (CNAE): tira o começo genérico e deixa o produto ou serviço.
+  function sugestoesPalavras(cnaes) {
+    const fora = /^(com[eé]rcio (varejista|atacadista) de|fabrica[cç][aã]o de|atividades? de|servi[cç]os? de|presta[cç][aã]o de servi[cç]os? de|outras?|outros|n[aã]o especificad[oa]s?.*)\s*/i;
+    const vistos = new Set();
+    cnaes.forEach((c) => String(c.descricao || "").split(/[,;]| e /i).forEach((t) => {
+      const w = t.toLowerCase().replace(fora, "").replace(/\b(em geral|exceto.*|n[aã]o especificad.*)$/i, "").trim();
+      if (w.length >= 4 && w.length <= 40 && vistos.size < 8) vistos.add(w);
+    }));
+    return [...vistos];
+  }
+  async function buscarCnpj() {
+    const msg = $("#cnpj-msg"), campo = $("#p-cnpj");
+    const d = campo.value.replace(/\D/g, "");
+    if (!cnpjValido(d)) { msg.innerHTML = '<span class="erro">Esse CNPJ não parece válido. Confira os números.</span>'; return; }
+    msg.textContent = "Consultando a Receita Federal…";
+    try {
+      const j = await jget("https://brasilapi.com.br/api/cnpj/v1/" + d);
+      const nomes = [], cats = new Set();
+      const cnaes = [{ codigo: j.cnae_fiscal, descricao: j.cnae_fiscal_descricao }].concat(Array.isArray(j.cnaes_secundarios) ? j.cnaes_secundarios.slice(0, 20) : []);
+      cnaes.forEach((c) => { const k = categoriaDoCnae(c.codigo); if (k && CATEGORIAS[k]) cats.add(k); if (c.descricao && nomes.length < 4) nomes.push(String(c.descricao).toLowerCase().slice(0, 60)); });
+      if (j.razao_social) $("#p-razao").value = String(j.razao_social).slice(0, 200);
+      cats.forEach((k) => { const cx = document.querySelector(`input[name=cats][value="${k}"]`); if (cx) cx.checked = true; });
+      if (j.uf && UFS.includes(j.uf)) { const cx = document.querySelector(`input[name=ufs][value="${j.uf}"]`); if (cx && !document.querySelector("input[name=ufs]:checked")) cx.checked = true; }
+      S.perfil.cnaeCats = [...cats]; gravarLocal("nexora_perfil", S.perfil);
+      const sug = sugestoesPalavras(cnaes);
+      const sugHtml = sug.length ? `<br>Palavras-chave sugeridas (clique para adicionar): ${sug.map((w) => `<button type="button" class="chip" data-acao="addpal" data-pal="${esc(w)}">+ ${esc(w)}</button>`).join(" ")}` : "";
+      const situ = String(j.descricao_situacao_cadastral || "");
+      const ativa = /ativa/i.test(situ);
+      msg.innerHTML = `<b>${esc(j.razao_social || "")}</b> — situação <b>${esc(situ || "não informada")}</b>${ativa ? "" : ' <span class="erro">(empresa que não está ativa não pode participar de licitação)</span>'}<br>`
+        + `Atividade principal: ${esc(j.cnae_fiscal_descricao || "não informada")}.<br>`
+        + (cats.size ? `Marcamos para você: <b>${[...cats].map((k) => esc(CATEGORIAS[k])).join(", ")}</b>. Desmarque o que não vender e clique em Salvar perfil.` : "Não achamos uma categoria para essa atividade. Marque as categorias à mão abaixo.") + sugHtml;
+    } catch (e) { msg.innerHTML = '<span class="erro">Não foi possível consultar agora (CNPJ não encontrado ou serviço fora do ar). Preencha à mão.</span>'; }
+  }
   const MODALIDADES_FILTRO = [[6, "Pregão eletrônico"], [4, "Concorrência eletrônica"], [8, "Dispensa"], [12, "Credenciamento"], [7, "Pregão presencial"], [5, "Concorrência presencial"]];
   function vConta() {
     const opt = (v, t, sel) => `<option value="${esc(v)}"${v === sel ? " selected" : ""}>${esc(t)}</option>`;
@@ -626,8 +687,9 @@
       <div id="bloco-empresa" ${p.tipo === "empresa" ? "" : "hidden"}>
         <div class="grid two" style="margin-bottom:14px">
           <div class="field"><label for="p-razao">Razão social</label><input id="p-razao" name="razao" value="${esc(p.razao)}" autocomplete="organization"></div>
-          <div class="field"><label for="p-cnpj">CNPJ</label><input id="p-cnpj" name="cnpj" value="${esc(p.cnpj)}" inputmode="numeric" placeholder="00.000.000/0000-00"></div>
+          <div class="field"><label for="p-cnpj">CNPJ</label><input id="p-cnpj" name="cnpj" value="${esc(p.cnpj)}" inputmode="numeric" placeholder="00.000.000/0000-00"> <button type="button" class="btn sm" data-acao="cnpj" style="margin-top:6px">Preencher pelo CNPJ</button></div>
         </div>
+        <p id="cnpj-msg" class="small" style="margin:0 0 14px;max-width:80ch" role="status"></p>
         <div class="lbl">Qual é o tipo da sua empresa? <span class="muted small">(marca as categorias abaixo para você)</span></div>
         <div class="chips" style="margin:6px 0 14px">${Object.keys(TIPOS_EMPRESA).map((t) => `<label class="chip"><input type="checkbox" data-tipo="${esc(t)}">${esc(t)}</label>`).join("")}</div>
         <div class="lbl">Categorias que a empresa vende</div>
@@ -892,7 +954,7 @@
       e.preventDefault();
       const d = new FormData(f);
       S.perfil = { tipo: d.get("tipo") || "visitante", razao: d.get("razao") || "", cnpj: d.get("cnpj") || "", ufs: d.getAll("ufs"), cats: d.getAll("cats"), palavras: d.get("palavras") || "", alerta: d.get("alerta") === "on", vmin: d.get("vmin") || "", vmax: d.get("vmax") || "",
-        excluir: d.get("excluir") || "", cidades: d.get("cidades") || "", mods: d.getAll("mods").map(Number), prazomin: d.get("prazomin") || "", freq: d.get("freq") || "imediato", urgente: d.has("freq") ? d.get("urgente") === "on" : S.perfil.urgente !== false };
+        excluir: d.get("excluir") || "", cidades: d.get("cidades") || "", mods: d.getAll("mods").map(Number), prazomin: d.get("prazomin") || "", freq: d.get("freq") || "imediato", urgente: d.has("freq") ? d.get("urgente") === "on" : S.perfil.urgente !== false, cnaeCats: S.perfil.cnaeCats || [] };
       gravarLocal("nexora_perfil", S.perfil);
       $("#p-ok").textContent = "Salvando…";
       salvarPerfilRemoto().then(() => { $("#p-ok").textContent = "Perfil salvo."; }).catch(() => { $("#p-ok").textContent = "Salvo neste navegador. Não foi possível salvar na nuvem agora."; });
@@ -902,6 +964,8 @@
     const b = e.target.closest("[data-acao],[data-busca]"); if (!b) return;
     if (b.dataset.busca) { S.busca = b.dataset.busca; render(); return; }
     const a = b.dataset.acao;
+    if (a === "cnpj") { buscarCnpj(); return; }
+    if (a === "addpal") { const c = $("#p-pal"); const w = b.dataset.pal || ""; if (c && w && !norm(c.value).includes(norm(w))) c.value = (c.value.trim() ? c.value.trim().replace(/[,;]\s*$/, "") + ", " : "") + w; b.disabled = true; return; }
     if (a === "limpar") { S.filtros = { q: "", uf: "", cat: "", tipo: "", vmin: "", vmax: "", prazo: "", novas: "", ordem: "prazo" }; S.mostrar = PAGINA; render(); }
     if (a === "assinar") {
       const m = $("#assinar-msg");

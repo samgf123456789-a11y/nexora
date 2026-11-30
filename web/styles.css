@@ -246,3 +246,6 @@ dialog::backdrop{background:rgba(17,48,42,.55)}
 .foot b{color:#fff}
 @media (max-width:760px){.main{width:calc(100% - 20px);margin:14px auto;padding:22px 16px 40px;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.25),inset 0 0 0 4px #fff}}
 @media print{body{background:#fff!important}.main{box-shadow:none;border:0;margin:0;width:100%;padding:0}.foot{color:#000}.foot-in,.foot b{color:#000}}
+.erro{color:#B83A22;font-weight:600}
+.aderencia summary{cursor:pointer;list-style:none}.aderencia ul{margin:6px 0 0;padding-left:18px;font-size:13px}.ad-sim li::marker{content:"✓ ";color:#1E7A55}.ad-nao li::marker{content:"• ";color:#B83A22}.aderencia{margin-top:4px}
+.aderencia ul{text-align:left;display:inline-block}

@@ -60,6 +60,7 @@
     fq: { q: "", uf: "", cat: "", ordem: "n", mostrar: 30 },
     precos: null,
     acompFiltro: "",
+    vistoAte: lerLocal("nexora_visto_oport", 0),
     salvos: lerLocal("nexora_salvos", {}), // { id: { status, nota, salvoEm, o: oportunidade } } — só neste navegador
   };
   const CONTEUDO = window.NEXORA_CONTEUDO || { faq: [], planos: { gratis: [], pago: [] } };
@@ -333,7 +334,7 @@
           prazomin: d.prazo_min_dias == null ? "" : String(d.prazo_min_dias), freq: ["imediato", "diario", "semanal"].includes(d.frequencia) ? d.frequencia : "imediato", urgente: d.urgente_imediato !== false, cnaeCats: S.perfil.cnaeCats || [] };
         gravarLocal("nexora_perfil", S.perfil);
       } else { S.perfil.alerta = !!d.alerta_email; }
-      render();
+      render(); avisarNovidades();
     } catch (e) { /* segue com o perfil do navegador */ }
     sincronizarFavoritas();
   }
@@ -758,12 +759,56 @@
       <button class="btn sm" data-acao="remover" data-id="${esc(r.id)}">Remover da lista</button>
       ${r.naBase ? "" : '<p class="small muted" style="flex-basis:100%;margin:0">Esta oportunidade saiu da base atual. Mostrando os dados de quando você a salvou.</p>'}
     </div>`;
-    return cabecalho("Minhas oportunidades", "Acompanhe cada licitação, do primeiro interesse até o resultado.", '<a class="btn primary" href="#radar">Encontrar oportunidades</a>') + `
+    return cabecalho("Acompanhando", "Acompanhe cada licitação, do primeiro interesse até o resultado.", '<a class="btn primary" href="#radar">Encontrar oportunidades</a>') + `
       <p class="muted small" style="margin:0 2px 14px">Salvo neste navegador. Com o login (plano pago), o acompanhamento ficará guardado na nuvem e disponível em qualquer aparelho.</p>
       ${regs.length ? `<div class="chips no-print" style="margin-bottom:14px">${chips}</div>` : ""}
       <section class="card">${lista.length ? lista.map((r) => cartao(r.o, controles(r))).join("")
         : regs.length ? '<p class="empty">Nenhuma oportunidade nessa situação.</p>'
         : '<p class="empty">Você ainda não acompanha nenhuma oportunidade.<br>No <a href="#radar">Radar</a>, clique em “Acompanhar” nas que interessam. Elas aparecem aqui, com a situação e suas anotações.</p>'}</section>`;
+  }
+
+  /* ------------------------------------------------ Minhas oportunidades (plano pago): as melhores para o perfil */
+  const LIMITE_ADERENCIA = 60;
+  function melhores() {
+    if (S.perfil.tipo !== "empresa") return [];
+    return abertas().map((o) => ({ o, n: compat(o) || 0 })).filter((x) => x.n >= LIMITE_ADERENCIA)
+      .sort((a, b) => b.n - a.n || String(a.o.data_encerramento_proposta || "9").localeCompare(String(b.o.data_encerramento_proposta || "9"))).map((x) => x.o);
+  }
+  const ehNovidade = (o) => { const t = Date.parse(o.primeiro_visto || ""); return !isNaN(t) && t > (S.vistoAte || 0); };
+  function novidades() { return S.plano === "pago" ? melhores().filter(ehNovidade) : []; }
+  function atualizarSelo() {
+    const b = $("#nav-badge"); if (!b) return;
+    const n = viewAtual() === "oportunidades" ? 0 : novidades().length;
+    b.hidden = !n; b.textContent = n > 99 ? "99+" : String(n);
+  }
+  // Aviso do navegador (só funciona com o site aberto; aviso com o site fechado é o e-mail)
+  function avisarNovidades() {
+    try {
+      if (!("Notification" in window) || Notification.permission !== "granted") return;
+      const novas = novidades(); if (!novas.length) return;
+      const topo = Math.max(...novas.map((o) => Date.parse(o.primeiro_visto) || 0));
+      if (topo <= (lerLocal("nexora_notif_ultimo", 0) || 0)) return;
+      gravarLocal("nexora_notif_ultimo", topo);
+      new Notification("Ferramenta Licitações", { body: novas.length === 1 ? "1 nova oportunidade para a sua empresa." : novas.length + " novas oportunidades para a sua empresa." });
+    } catch (e) { /* navegador sem suporte */ }
+  }
+  function vOportunidades() {
+    const lista = melhores();
+    const acao = '<a class="btn primary" href="#conta">Ajustar meu perfil</a>';
+    const cab = cabecalho("Minhas oportunidades", "As compras abertas que mais combinam com a sua empresa, escolhidas pelo seu perfil.", acao);
+    if (S.perfil.tipo !== "empresa") return cab + '<section class="card"><p class="empty">Para ver as melhores oportunidades para você, conte o que a sua empresa vende.<br><a href="#conta">Preencher o perfil da empresa</a> (dá para buscar pelo CNPJ).</p></section>';
+    if (S.plano !== "pago") {
+      return cab + `<div class="trava"><b>Encontramos ${lista.length} ${lista.length === 1 ? "compra aberta" : "compras abertas"} com aderência de ${LIMITE_ADERENCIA}% ou mais ao seu perfil.</b>
+        <p style="margin:6px 0 10px">No plano de R$ 1,99 por mês, elas aparecem aqui assim que são publicadas, com destaque para as novidades, e você também recebe o aviso por e-mail.</p>
+        <a class="btn primary" href="#quemsomos">Conhecer o plano</a></div>
+        ${lista.length ? `<section class="card"><h2>Exemplo do que você veria</h2>${lista.slice(0, 3).map(itemOpp).join("")}</section>` : ""}`;
+    }
+    const novas = lista.filter(ehNovidade);
+    const pode = "Notification" in window && Notification.permission === "default";
+    return cab + `${novas.length ? `<p class="trava" role="status"><b>${novas.length} ${novas.length === 1 ? "novidade" : "novidades"}</b> desde a sua última visita, marcadas abaixo.</p>` : ""}
+      ${pode ? '<p class="small" style="margin:0 2px 12px"><button class="btn sm" data-acao="avisos-navegador">Ativar avisos neste aparelho</button> <span class="muted">Mostra um aviso quando chegar oportunidade nova com o site aberto.</span></p>' : ""}
+      <section class="card">${lista.length ? lista.slice(0, 50).map((o) => ehNovidade(o) ? `<div class="novo-dest"><p class="small" style="margin:0"><b>Novidade</b></p>${itemOpp(o)}</div>` : itemOpp(o)).join("")
+        : '<p class="empty">Nenhuma compra aberta passa de ' + LIMITE_ADERENCIA + '% de aderência agora. Amplie os estados, categorias ou palavras-chave no <a href="#conta">perfil</a>.</p>'}</section>`;
   }
 
   /* ------------------------------------------------ mercado: órgãos que estão comprando */
@@ -906,7 +951,7 @@
     ${contato ? `<section class="qs-cta"><div><h2>Ficou com alguma dúvida?</h2></div><div class="tl-acoes">${contato}</div></section>` : ""}`;
   }
 
-  const VIEWS = { quemsomos: vQuemSomos, painel: vPainel, radar: vRadar, pesquisa: vPesquisa, mercado: vMercado, acompanhar: vAcompanhar, conta: vConta };
+  const VIEWS = { quemsomos: vQuemSomos, painel: vPainel, radar: vRadar, pesquisa: vPesquisa, mercado: vMercado, acompanhar: vAcompanhar, oportunidades: vOportunidades, conta: vConta };
   function viewAtual() { const h = location.hash.replace("#", ""); return Object.prototype.hasOwnProperty.call(VIEWS, h) ? h : "quemsomos"; }
 
   function render(manterFoco) {
@@ -918,6 +963,9 @@
     document.querySelectorAll("#nav a").forEach((a) => {
       if (a.dataset.v === v) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
     });
+    if (v !== "oportunidades" && S._estavaOp) { S.vistoAte = Date.now(); gravarLocal("nexora_visto_oport", S.vistoAte); }
+    S._estavaOp = v === "oportunidades";
+    atualizarSelo();
     $("#rodape").textContent = S.demo ? "Modo demonstração" : "";
     if (ativo) { const n = document.getElementById(ativo); if (n) { n.focus(); try { if (pos != null) n.setSelectionRange(pos, pos); } catch (e) { /* tipo sem seleção */ } } }
   }
@@ -964,6 +1012,7 @@
     const b = e.target.closest("[data-acao],[data-busca]"); if (!b) return;
     if (b.dataset.busca) { S.busca = b.dataset.busca; render(); return; }
     const a = b.dataset.acao;
+    if (a === "avisos-navegador") { try { Notification.requestPermission().then(() => render()); } catch (e) { /* sem suporte */ } return; }
     if (a === "cnpj") { buscarCnpj(); return; }
     if (a === "addpal") { const c = $("#p-pal"); const w = b.dataset.pal || ""; if (c && w && !norm(c.value).includes(norm(w))) c.value = (c.value.trim() ? c.value.trim().replace(/[,;]\s*$/, "") + ", " : "") + w; b.disabled = true; return; }
     if (a === "limpar") { S.filtros = { q: "", uf: "", cat: "", tipo: "", vmin: "", vmax: "", prazo: "", novas: "", ordem: "prazo" }; S.mostrar = PAGINA; render(); }

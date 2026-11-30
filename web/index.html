@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <!-- Segurança: o navegador só executa scripts deste próprio site e só se conecta a ele (e ao Supabase, se for usado).
      Se mudar para outro banco ou domínio, atualize "connect-src". -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://*.supabase.co; base-uri 'none'; object-src 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://*.supabase.co https://brasilapi.com.br; base-uri 'none'; object-src 'none'; form-action 'self'">
 <meta name="referrer" content="no-referrer">
 <!-- Impede que outro site coloque esta página dentro de uma moldura (clickjacking). seguranca.js libera a tela se estiver tudo certo. -->
 <style id="antiframe">html{display:none!important}</style>
@@ -41,7 +41,7 @@
   <footer class="foot">
     <div class="foot-in">
       <span><b>Ferramenta Licitações</b> ajuda a encontrar as compras públicas. Não somos órgão do governo e não participamos das licitações por você.</span>
-      <span id="rodape"></span>
+      <span><a href="licitacoes/index.html">Licitações por categoria e estado</a> <span id="rodape"></span></span>
     </div>
   </footer>
 </div>

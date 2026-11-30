@@ -274,7 +274,7 @@ def executar(oportunidades: list[dict], env: dict, horas: int = 0, req=_req, smt
     novas = novas_oportunidades(oportunidades, agora=agora)
     campos = ("id,ufs_interesse,categorias_interesse,palavras_chave,palavras_excluir,cidades,modalidades,prazo_min_dias,"
               "valor_min,valor_max,frequencia,urgente_imediato,ultimo_resumo_em")
-    perfis = req(base, chave, "/rest/v1/perfis?alerta_email=eq.true&plano=neq.gratis&tipo=eq.empresa&select=" + campos) or []
+    perfis = req(base, chave, "/rest/v1/perfis?alerta_email=eq.true&plano=neq.gratis&plano_ate=gt." + agora.strftime("%Y-%m-%dT%H:%M:%SZ") + "&tipo=eq.empresa&select=" + campos) or []
     enviados = 0
     smtp = None
     try:

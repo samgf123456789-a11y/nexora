@@ -323,9 +323,11 @@
   async function carregarPerfilRemoto() {
     if (!TEM_SUPABASE || !S.sessao || !ID_UUID.test(S.sessao.user.id || "")) return;
     try {
-      const r = await jget(`${SB_URL}/rest/v1/perfis?id=eq.${S.sessao.user.id}&select=tipo,razao_social,cnpj,ufs_interesse,categorias_interesse,palavras_chave,valor_min,valor_max,plano,alerta_email,palavras_excluir,cidades,modalidades,prazo_min_dias,frequencia,urgente_imediato`, { headers: cabSupa() });
+      const r = await jget(`${SB_URL}/rest/v1/perfis?id=eq.${S.sessao.user.id}&select=tipo,razao_social,cnpj,ufs_interesse,categorias_interesse,palavras_chave,valor_min,valor_max,plano,plano_ate,alerta_email,palavras_excluir,cidades,modalidades,prazo_min_dias,frequencia,urgente_imediato`, { headers: cabSupa() });
       const d = Array.isArray(r) && r[0]; if (!d) return;
-      S.plano = d.plano === "gratis" ? "gratis" : "pago";
+      S.plano = d.plano !== "gratis" && (!d.plano_ate || Date.parse(d.plano_ate) > Date.now()) ? "pago" : "gratis";
+      S.planoAte = d.plano_ate || null;
+      try { const a = await jget(`${SB_URL}/rest/v1/assinaturas?select=status,teste_ate&limit=1`, { headers: cabSupa() }); S.assin = Array.isArray(a) && a[0] ? a[0] : null; } catch (e) { S.assin = null; }
       if (d.tipo === "empresa") {
         S.perfil = { tipo: "empresa", razao: String(d.razao_social || "").slice(0, 200), cnpj: String(d.cnpj || "").slice(0, 14),
           ufs: (d.ufs_interesse || []).filter((u) => UFS.includes(u)), cats: (d.categorias_interesse || []).filter((c) => CATEGORIAS[c]),
@@ -666,6 +668,47 @@
         + (cats.size ? `Marcamos para você: <b>${[...cats].map((k) => esc(CATEGORIAS[k])).join(", ")}</b>. Desmarque o que não vender e clique em Salvar perfil.` : "Não achamos uma categoria para essa atividade. Marque as categorias à mão abaixo.") + sugHtml;
     } catch (e) { msg.innerHTML = '<span class="erro">Não foi possível consultar agora (CNPJ não encontrado ou serviço fora do ar). Preencha à mão.</span>'; }
   }
+  /* ---- assinatura (Asaas, pelas funções do Supabase) */
+  const URL_PAGAMENTO = /^https:\/\/(www\.)?(sandbox\.)?asaas\.com\//;
+  async function chamarFuncao(nome, corpo) {
+    const r = await fetch(`${SB_URL}/functions/v1/${nome}`, { method: "POST", headers: cabSupa(), body: JSON.stringify(corpo || {}) });
+    let j = {}; try { j = await r.json(); } catch (e) { /* sem corpo */ }
+    if (r.status === 404 || r.status === 503) throw new Error("Ainda não estamos cobrando. Assim que o pagamento abrir, você poderá assinar por aqui.");
+    if (!r.ok) throw new Error(j.erro || "Não foi possível agora. Tente de novo em instantes.");
+    return j;
+  }
+  async function iniciarAssinatura() {
+    const erro = $("#as-erro"), btn = $("#as-ok"); erro.textContent = "";
+    const nome = $("#as-nome").value.trim(), documento = $("#as-doc").value.replace(/\D/g, "");
+    if (nome.length < 3) { erro.textContent = "Informe o nome completo ou a razão social."; return; }
+    if (documento.length !== 11 && documento.length !== 14) { erro.textContent = "Digite o CPF (11 números) ou o CNPJ (14 números)."; return; }
+    btn.disabled = true; btn.textContent = "Aguarde…";
+    try {
+      const j = await chamarFuncao("assinar", { nome, documento });
+      await carregarPerfilRemoto();
+      if (j.url && URL_PAGAMENTO.test(j.url)) { location.href = j.url; return; }
+      $("#dlg-assinar").close(); location.hash = "#conta";
+    } catch (e) { erro.textContent = e.message; }
+    btn.disabled = false; btn.textContent = "Começar o teste grátis";
+  }
+  async function cancelarAssinatura() {
+    if (!confirm("Cancelar a assinatura? Você continua com o plano até o fim do período já pago ou do teste.")) return;
+    try { await chamarFuncao("cancelar"); await carregarPerfilRemoto(); render(); } catch (e) { alert(e.message); }
+  }
+  function blocoPlano() {
+    if (!S.sessao || !TEM_SUPABASE) return "";
+    const fim = S.planoAte ? new Date(S.planoAte).toLocaleDateString("pt-BR") : "";
+    const teste = S.assin && S.assin.teste_ate && Date.parse(S.assin.teste_ate) > Date.now();
+    let corpo;
+    if (S.plano === "pago") {
+      corpo = `<p style="margin:8px 0"><b>Plano ativo</b>${teste ? " (semana grátis)" : ""}${fim ? ", válido até <b>" + esc(fim) + "</b>" : ""}.</p>`
+        + (S.assin && S.assin.status === "cancelada" ? '<p class="small muted">Assinatura cancelada: você segue até a data acima e nada mais será cobrado.</p>'
+          : '<p class="small muted">A renovação é mensal. Você pode cancelar quando quiser.</p><button class="btn sm" data-acao="cancelar-assinatura">Cancelar assinatura</button>');
+    } else {
+      corpo = '<p style="margin:8px 0">Você está no plano gratuito. No plano pago (R$ 9,99 por mês, com a primeira semana grátis) você recebe os avisos por e-mail e vê suas melhores oportunidades.</p><button class="btn primary sm" data-acao="assinar">Assinar</button> <span class="small muted" id="assinar-msg" role="status"></span>';
+    }
+    return `<section class="card" style="margin-bottom:16px"><h2>Plano</h2>${corpo}</section>`;
+  }
   const MODALIDADES_FILTRO = [[6, "Pregão eletrônico"], [4, "Concorrência eletrônica"], [8, "Dispensa"], [12, "Credenciamento"], [7, "Pregão presencial"], [5, "Concorrência presencial"]];
   function vConta() {
     const opt = (v, t, sel) => `<option value="${esc(v)}"${v === sel ? " selected" : ""}>${esc(t)}</option>`;
@@ -679,6 +722,7 @@
           : `<p class="muted" style="margin:8px 0">Entre para salvar o perfil na nuvem e usar em qualquer aparelho. <button class="btn primary sm" data-acao="login">Entrar ou criar conta</button></p>`)
         : '<p class="muted" style="margin:8px 0">O login será ativado quando o Supabase for configurado (veja o README). Por enquanto, o perfil fica salvo só neste navegador.</p>'}
     </section>
+    ${blocoPlano()}
     <form class="card" id="form-perfil">
       <h2>Perfil</h2>
       <div class="chips" style="margin:12px 0" role="radiogroup" aria-label="Tipo de uso">
@@ -1024,13 +1068,15 @@
     if (b.dataset.busca) { S.busca = b.dataset.busca; render(); return; }
     const a = b.dataset.acao;
     if (a === "avisos-navegador") { try { Notification.requestPermission().then(() => render()); } catch (e) { /* sem suporte */ } return; }
+    if (a === "cancelar-assinatura") { cancelarAssinatura(); return; }
     if (a === "cnpj") { buscarCnpj(); return; }
     if (a === "addpal") { const c = $("#p-pal"); const w = b.dataset.pal || ""; if (c && w && !norm(c.value).includes(norm(w))) c.value = (c.value.trim() ? c.value.trim().replace(/[,;]\s*$/, "") + ", " : "") + w; b.disabled = true; return; }
     if (a === "limpar") { S.filtros = { q: "", uf: "", cat: "", tipo: "", vmin: "", vmax: "", prazo: "", novas: "", ordem: "prazo" }; S.mostrar = PAGINA; render(); }
     if (a === "assinar") {
       const m = $("#assinar-msg");
       if (TEM_SUPABASE && !S.sessao) { resetLogin(); $("#dlg-login").showModal(); if (m) m.textContent = "Crie sua conta para ser avisado quando o plano abrir. Ainda não estamos cobrando."; return; }
-      if (TEM_SUPABASE) { location.hash = "#conta"; return; }
+      if (TEM_SUPABASE && S.plano === "pago") { location.hash = "#conta"; return; }
+      if (TEM_SUPABASE) { $("#as-erro").textContent = ""; $("#dlg-assinar").showModal(); return; }
       if (emailContato) { location.href = `mailto:${emailContato}?subject=${encodeURIComponent("Quero assinar os avisos por e-mail")}`; return; }
       if (m) m.textContent = "O pagamento ainda não foi ativado. Assim que estiver pronto, o botão passa a funcionar.";
       return;
@@ -1110,6 +1156,7 @@
     if (!$("#lg-codigo").hidden) { confirmarCodigo(); return; }
     enviarLogin("entrar");
   });
+  $("#as-ok").addEventListener("click", iniciarAssinatura);
   $("#lg-criar").addEventListener("click", () => enviarLogin("criar"));
   $("#lg-confirmar").addEventListener("click", confirmarCodigo);
   $("#lg-esqueci").addEventListener("click", esqueciSenha);

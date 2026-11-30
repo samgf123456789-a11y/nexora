@@ -799,7 +799,8 @@
     if (S.perfil.tipo !== "empresa") return cab + '<section class="card"><p class="empty">Para ver as melhores oportunidades para você, conte o que a sua empresa vende.<br><a href="#conta">Preencher o perfil da empresa</a> (dá para buscar pelo CNPJ).</p></section>';
     if (S.plano !== "pago") {
       return cab + `<section class="qs-plano plano-trava" aria-labelledby="pt-t">
-        <p class="qs-plano-preco"><b>R$ 1,99</b> <span>por mês</span></p>
+        <p class="qs-plano-preco"><b>R$ 9,99</b> <span>por mês</span></p>
+        <p class="small" style="margin:4px 0 0;font-weight:700;color:var(--g-d)">Primeira semana grátis</p>
         <h2 id="pt-t">${lista.length ? `Encontramos <b>${lista.length}</b> ${lista.length === 1 ? "compra aberta" : "compras abertas"} que combinam com a sua empresa` : "Receba as oportunidades certas para a sua empresa"}</h2>
         <ul class="plano-beneficios">
           <li>Suas melhores oportunidades aparecem aqui, em ordem de aderência, assim que são publicadas</li>
@@ -809,7 +810,7 @@
           <li>Você escolhe: aviso na hora, resumo por dia ou resumo por semana</li>
         </ul>
         <button class="btn primary" data-acao="assinar" style="width:100%">Assinar</button>
-        <p class="small muted" id="assinar-msg" role="status" style="margin:10px 0 0">Ainda não estamos cobrando. O pagamento será ativado em breve.</p>
+        <p class="small muted" id="assinar-msg" role="status" style="margin:10px 0 0">Ainda não estamos cobrando. Quando o pagamento abrir, você terá 1 semana grátis para testar.</p>
       </section>`;
     }
     const novas = lista.filter(ehNovidade);
@@ -929,11 +930,12 @@
       ? sec("Quem está por trás", Q.equipe.split(/\n\s*\n/).map((p) => `<p>${esc(p.trim())}</p>`).join(""))
       : "";
     const planoCard = `<aside class="qs-plano" id="plano" aria-label="Plano pago">
-      <p class="qs-plano-preco"><b>R$ 1,99</b> <span>por mês</span></p>
+      <p class="qs-plano-preco"><b>R$ 9,99</b> <span>por mês</span></p>
+        <p class="small" style="margin:4px 0 0;font-weight:700;color:var(--g-d)">Primeira semana grátis</p>
       <h2>Receba atualizações na hora de novas licitações que combinam com a sua empresa</h2>
       <p>Você diz o que vende e onde atua. Quando aparecer uma compra nova para você, chega um e-mail, sem precisar entrar no site.</p>
       <button class="btn primary grande" data-acao="assinar">Assinar</button>
-      <p class="small muted" id="assinar-msg" role="status" style="margin:10px 0 0">Ainda não estamos cobrando. O pagamento será ativado em breve.</p>
+      <p class="small muted" id="assinar-msg" role="status" style="margin:10px 0 0">Ainda não estamos cobrando. Quando o pagamento abrir, você terá 1 semana grátis para testar.</p>
     </aside>`;
     return `
     <section class="qs-hero">

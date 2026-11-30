@@ -47,6 +47,20 @@
   </footer>
 </div>
 
+<dialog id="dlg-assinar">
+  <form method="dialog" id="form-assinar">
+    <h2>Começar 1 semana grátis</h2>
+    <p class="muted small">Depois do teste, R$ 9,99 por mês. Na página de pagamento você escolhe Pix, cartão ou boleto. Cancele quando quiser, em Minha conta.</p>
+    <div class="field" style="margin:12px 0"><label for="as-nome">Nome completo ou razão social</label><input id="as-nome" autocomplete="name" maxlength="100" required></div>
+    <div class="field"><label for="as-doc">CPF ou CNPJ</label><input id="as-doc" inputmode="numeric" autocomplete="off" maxlength="18" required></div>
+    <p class="small muted" style="margin:8px 0 0">O CPF ou CNPJ é exigido pelo serviço de pagamento (Asaas) para emitir a cobrança. Não guardamos o número no nosso banco.</p>
+    <p class="err" id="as-erro" role="alert"></p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+      <button class="btn primary" id="as-ok" type="button">Começar o teste grátis</button>
+      <button class="btn" value="cancel" formnovalidate>Cancelar</button>
+    </div>
+  </form>
+</dialog>
 <dialog id="dlg-login">
   <form method="dialog" id="form-login">
     <h2 id="login-titulo">Entrar na Ferramenta Licitações</h2>

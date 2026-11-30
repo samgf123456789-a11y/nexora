@@ -16,7 +16,7 @@ import re
 import sys
 from pathlib import Path
 
-EXTENSOES_OK = {".html", ".css", ".js", ".json", ".svg", ".png", ".jpg", ".jpeg", ".webp", ".gif", ".ico", ".woff2", ".txt", ".webmanifest"}
+EXTENSOES_OK = {".html", ".css", ".js", ".json", ".svg", ".png", ".jpg", ".jpeg", ".webp", ".gif", ".ico", ".woff2", ".txt", ".webmanifest", ".xml"}
 NOME_SUSPEITO = re.compile(r"[ ()~]|copy|c[óo]pia|backup|\.bak|\.old|\.orig|\.tmp|^\.", re.I)
 SEGREDOS = [
     ("chave secreta do Supabase", re.compile(r"sb_secret_[A-Za-z0-9_-]{10,}")),

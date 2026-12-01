@@ -231,7 +231,7 @@ def executar(caminho: Path, dias: int, max_paginas: int, max_req: int, http=None
 
 
 def main(argv=None) -> int:
-    p = argparse.ArgumentParser(description="Preços pagos e fornecedores — Ferramenta Licitações")
+    p = argparse.ArgumentParser(description="Preços pagos e fornecedores — Avanço Licitações")
     p.add_argument("--saida", default="web/data/precos.json")
     p.add_argument("--dias", type=int, default=45, help="janela de contratos (dias)")
     p.add_argument("--max-paginas", type=int, default=60, help="páginas de contratos (500 por página)")

@@ -7,7 +7,7 @@ Avisos das compras que ele acompanha (favoritas): 3 dias e 1 dia antes do prazo,
 Roda depois da coleta. Precisa destes segredos (GitHub > Settings > Secrets and variables > Actions):
   SUPABASE_URL, SUPABASE_SERVICE_KEY            banco (a chave service_role NUNCA vai ao site)
   SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS    serviço de envio de e-mail (qualquer um que ofereça SMTP)
-  ALERTA_REMETENTE                              ex.: Ferramenta Licitações <alertas@seudominio.com.br>
+  ALERTA_REMETENTE                              ex.: Avanço Licitações <alertas@seudominio.com.br>
   SITE_URL                                      endereço do site (para o link de descadastro)
 Sem esses segredos, o programa só avisa e termina sem erro.
 """
@@ -179,7 +179,7 @@ def montar_email(secoes: list[tuple[str, list[tuple[dict, str]]]], remetente: st
               else "Para mudar a frequência ou parar de receber estes avisos, abra Minha conta no site.")
     txt.append("\nConfira sempre o edital oficial: ele é o documento que vale.\n" + rodape)
     h.append(f"<p style='color:#555;font-size:13px'>Confira sempre o edital oficial: ele é o documento que vale.<br>{html.escape(rodape)}</p>")
-    msg.set_content("Ferramenta Licitações\n" + "\n".join(txt))
+    msg.set_content("Avanço Licitações\n" + "\n".join(txt))
     msg.add_alternative("<html><body style='font-family:Arial,sans-serif;font-size:15px;color:#11302A'>" + "".join(h) + "</body></html>", subtype="html")
     return msg
 

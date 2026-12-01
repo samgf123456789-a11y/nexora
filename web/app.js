@@ -1,4 +1,4 @@
-/* Ferramenta Licitações — front-end sem etapa de build.
+/* Avanço Licitações — front-end sem etapa de build.
    Fontes de dados, em ordem: Supabase (se configurado) → data/oportunidades.json → data/demo.json */
 (function () {
   "use strict";
@@ -232,7 +232,7 @@
       try {
         const q = `${SB_URL}/rest/v1/oportunidades?select=*&order=data_encerramento_proposta.asc&limit=2000`;
         S.dados = dadosValidos(await jget(q, { headers: cabSupa() }));
-        S.fonte = "PNCP (via Ferramenta Licitações)"; S.geradoEm = null; S.demo = false;
+        S.fonte = "PNCP (vio Avanço Licitações)"; S.geradoEm = null; S.demo = false;
         return;
       } catch (e) { /* cai para arquivos */ }
     }
@@ -264,6 +264,12 @@
           obj: (Array.isArray(f.obj) ? f.obj : []).slice(0, 3).map((o) => txt(o, 140)) })).map((f) => ({ ...f, busca: norm(f.nome + " " + f.cnpj + " " + f.obj.join(" ")) })),
       };
     } catch (e) { S.precos = null; }
+  }
+  // CPF (até 11 números) vira 000.000.000-00 e CNPJ (12 a 14) vira 00.000.000/0000-00, enquanto a pessoa digita
+  function mascaraDoc(v) {
+    const d = String(v || "").replace(/\D/g, "").slice(0, 14);
+    if (d.length <= 11) return d.replace(/^(\d{3})(\d)/, "$1.$2").replace(/^(\d{3})\.(\d{3})(\d)/, "$1.$2.$3").replace(/\.(\d{3})(\d)/, ".$1-$2");
+    return d.replace(/^(\d{2})(\d)/, "$1.$2").replace(/^(\d{2})\.(\d{3})(\d)/, "$1.$2.$3").replace(/\.(\d{3})(\d)/, ".$1/$2").replace(/(\d{4})(\d)/, "$1-$2");
   }
   const cnpjBR = (c) => c.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, "$1.$2.$3/$4-$5");
   const dataCurta = (iso) => iso ? iso.slice(8, 10) + "/" + iso.slice(5, 7) + "/" + iso.slice(0, 4) : "—";
@@ -605,7 +611,7 @@
         ${blocoPrecos(q)}
         <section class="card"><h2>Compras com “${esc(q)}”</h2>${ordenar(lista, "recentes").slice(0, 30).map(itemOpp).join("")}</section>`
         : `<div class="card"><h2>Nenhuma compra encontrada para “${esc(q)}”</h2>
-            <p class="muted" style="margin:8px 0 0;max-width:70ch">Isso não quer dizer que ninguém compre isso. Quer dizer que o produto não está na base que a Ferramenta Licitações carregou até agora${S.buscaCat ? " (ou não está na categoria escolhida)" : ""}. Você pode:</p>
+            <p class="muted" style="margin:8px 0 0;max-width:70ch">Isso não quer dizer que ninguém compre isso. Quer dizer que o produto não está na base que o Avanço Licitações carregou até agora${S.buscaCat ? " (ou não está na categoria escolhida)" : ""}. Você pode:</p>
             <ul class="muted" style="margin:8px 0 0;padding-left:20px">
               <li>tentar um termo mais simples, no singular ou sem acento (“cadeira”, “papel”, “medicamento”);</li>
               ${S.buscaCat ? '<li>escolher “Todas as categorias” no filtro acima;</li>' : ""}
@@ -858,7 +864,7 @@
       const topo = Math.max(...novas.map((o) => Date.parse(o.primeiro_visto) || 0));
       if (topo <= (lerLocal("nexora_notif_ultimo", 0) || 0)) return;
       gravarLocal("nexora_notif_ultimo", topo);
-      new Notification("Ferramenta Licitações", { body: novas.length === 1 ? "1 nova oportunidade para a sua empresa." : novas.length + " novas oportunidades para a sua empresa." });
+      new Notification("Avanço Licitações", { body: novas.length === 1 ? "1 nova oportunidade para a sua empresa." : novas.length + " novas oportunidades para a sua empresa." });
     } catch (e) { /* navegador sem suporte */ }
   }
   function vOportunidades() {
@@ -994,7 +1000,7 @@
     const lista = (arr, cls) => `<ul class="dd ${cls}">${(arr || []).map((t) => `<li>${esc(t)}</li>`).join("")}</ul>`;
     const cats = Object.entries(CATEGORIAS).filter(([k]) => k !== "outros").map(([, v]) => `<span class="chip">${esc(v)}</span>`).join("");
     const contato = emailContato
-      ? `<a class="btn" href="mailto:${esc(emailContato)}?subject=${encodeURIComponent("Contato pelo site Ferramenta Licitações")}">Falar com a gente</a>` : "";
+      ? `<a class="btn" href="mailto:${esc(emailContato)}?subject=${encodeURIComponent("Contato pelo site Avanço Licitações")}">Falar com a gente</a>` : "";
     const equipe = (Q.equipe || "").trim()
       ? sec("Quem está por trás", Q.equipe.split(/\n\s*\n/).map((p) => `<p>${esc(p.trim())}</p>`).join(""))
       : "";
@@ -1127,7 +1133,7 @@
   function telaCodigo(ligada, msg) {
     $("#lg-campos").hidden = ligada; $("#lg-botoes").style.display = ligada ? "none" : "flex";
     $("#lg-codigo").hidden = !ligada; const bc = $("#lg-botoes-cod"); bc.hidden = !ligada; bc.style.display = ligada ? "flex" : "none";
-    $("#login-titulo").textContent = ligada ? (modoRec ? "Criar uma nova senha" : "Confirme o seu e-mail") : "Entrar na Ferramenta Licitações";
+    $("#login-titulo").textContent = ligada ? (modoRec ? "Criar uma nova senha" : "Confirme o seu e-mail") : "Entrar no Avanço Licitações";
     $("#lg-nova-box").hidden = !(ligada && modoRec); $("#lg-nova").value = "";
     $("#lg-cod-msg").textContent = ligada ? msg : ""; $("#lg-cod").value = "";
     if (ligada) setTimeout(() => $("#lg-cod").focus(), 50);
@@ -1181,7 +1187,9 @@
     if (!$("#lg-codigo").hidden) { confirmarCodigo(); return; }
     enviarLogin("entrar");
   });
+  document.addEventListener("input", (e) => { if (e.target && e.target.id === "p-cnpj") e.target.value = mascaraDoc(e.target.value); });
   $("#as-ok").addEventListener("click", iniciarAssinatura);
+  $("#as-doc").addEventListener("input", (e) => { e.target.value = mascaraDoc(e.target.value); });
   $("#lg-criar").addEventListener("click", () => enviarLogin("criar"));
   $("#lg-confirmar").addEventListener("click", confirmarCodigo);
   $("#lg-esqueci").addEventListener("click", esqueciSenha);

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Coletor Ferramenta Licitações — consulta a API pública do PNCP e grava oportunidades.
+"""Coletor Avanço Licitações — consulta a API pública do PNCP e grava oportunidades.
 
 Usa apenas a biblioteca padrão do Python (sem pip install).
 
@@ -388,7 +388,7 @@ def enviar_supabase(linhas: list[dict]) -> None:
 
 # ---------------------------------------------------------------- CLI
 def main(argv=None) -> int:
-    p = argparse.ArgumentParser(description="Coletor de oportunidades do PNCP — Ferramenta Licitações")
+    p = argparse.ArgumentParser(description="Coletor de oportunidades do PNCP — Avanço Licitações")
     p.add_argument("--modo", choices=["abertas", "publicacao", "atualizacao"], default="abertas",
                    help="abertas = propostas em aberto; publicacao = publicadas nos últimos --dias; atualizacao = alteradas nos últimos --dias")
     p.add_argument("--ufs", default="", help="siglas separadas por vírgula (vazio = Brasil todo)")
@@ -415,7 +415,7 @@ def main(argv=None) -> int:
     ufs = [u.strip().upper() for u in a.ufs.split(",") if u.strip()] or [None]
     mods = [int(m) for m in a.modalidades.split(",") if m.strip()]
 
-    print(f"Ferramenta Licitações coletor | modo={a.modo} | UFs={ufs} | modalidades={mods}")
+    print(f"Avanço Licitações coletor | modo={a.modo} | UFs={ufs} | modalidades={mods}")
     erros: list[str] = []
     linhas = coletar(a.modo, ufs, mods, a.dias, a.limite_paginas, incluir_outros=a.incluir_outros, erros=erros)
     if erros:

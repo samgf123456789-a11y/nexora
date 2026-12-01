@@ -19,7 +19,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from categorias import CATEGORIAS  # noqa: E402
 
-NOME_SITE = "Ferramenta Licitações"
+NOME_SITE = "Avanço Licitações"
 MIN_COMPRAS = 3
 POR_PAGINA = 30
 NOME_UF = {"AC": "Acre", "AL": "Alagoas", "AM": "Amazonas", "AP": "Amapá", "BA": "Bahia", "CE": "Ceará", "DF": "Distrito Federal", "ES": "Espírito Santo", "GO": "Goiás",
@@ -70,8 +70,8 @@ def pagina(titulo: str, descricao: str, corpo: str, arquivo: str, site: str) -> 
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="{CSP}">
 <title>{E(titulo)}</title><meta name="description" content="{E(descricao, quote=True)}">{canon}
-<link rel="stylesheet" href="../styles.css"><link rel="stylesheet" href="../seo.css"></head>
-<body class="seo"><header class="seo-topo"><a href="../index.html"><b>{NOME_SITE}</b></a><nav><a href="index.html">Licitações abertas</a> <a href="guia-mei-licitacao.html">Guias</a> <a href="../index.html#pesquisa">Pesquisar no site</a></nav></header>
+<link rel="icon" type="image/png" href="../favicon-32.png"><link rel="stylesheet" href="../styles.css"><link rel="stylesheet" href="../seo.css"></head>
+<body class="seo"><header class="seo-topo"><a href="../index.html" class="seo-marca"><img src="../logo-96.png" alt="" width="32" height="32"><b>{NOME_SITE}</b></a><nav><a href="index.html">Licitações abertas</a> <a href="guia-mei-licitacao.html">Guias</a> <a href="../index.html#pesquisa">Pesquisar no site</a></nav></header>
 <main class="seo-main">{corpo}</main>
 <footer class="seo-rodape"><p>Dados do Portal Nacional de Contratações Públicas (PNCP). Confira sempre o edital oficial: ele é o documento que vale. {NOME_SITE} não é um órgão do governo.</p></footer></body></html>
 """

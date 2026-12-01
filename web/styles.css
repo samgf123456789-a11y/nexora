@@ -1,4 +1,4 @@
-/* Ferramenta Licitações — identidade: verde-mata + marca-texto amarelo + carimbo vermelho (só para urgência). */
+/* Avanço Licitações — identidade: verde-mata + marca-texto amarelo + carimbo vermelho (só para urgência). */
 :root{
   --ink:#11302A; --g:#0F6B4F; --g-d:#0A4A37; --g-soft:#E3F1EA;
   --y:#F4C84A; --y-soft:#FFF4CC; --r:#B83A22; --r-soft:#FBE8E2;
@@ -256,3 +256,5 @@ dialog::backdrop{background:rgba(17,48,42,.55)}
 .nav-badge[hidden]{display:none}
 h1,h2,h3{font-weight:600;letter-spacing:0}.qs-destaque,.org-n b,.kpi .v,.preco b,.qs-plano-preco b{font-weight:600}
 .plano-trava{max-width:640px;margin:0 auto 16px}.plano-beneficios{list-style:none;margin:14px 0 18px;padding:0}.plano-beneficios li{position:relative;padding:6px 0 6px 28px;font-size:15px;border-top:1px solid #e3ece7}.plano-beneficios li:first-child{border-top:0}.plano-beneficios li::before{content:"✓";position:absolute;left:0;top:6px;width:20px;height:20px;border-radius:50%;background:var(--g);color:#fff;font-size:12px;line-height:20px;text-align:center}
+
+.brand img{width:38px;height:38px;flex:none;border-radius:8px;display:block}

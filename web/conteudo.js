@@ -1,4 +1,4 @@
-/* Textos editáveis da Ferramenta Licitações: perguntas e respostas (guardadas, hoje sem tela própria) e plano (mostrado em Quem somos).
+/* Textos editáveis do Avanço Licitações: perguntas e respostas (guardadas, hoje sem tela própria) e plano (mostrado em Quem somos).
    Pode editar à vontade, sem mexer no app.js. Regras:
    - use só texto puro (sem HTML);
    - uma linha em branco dentro da resposta ("\n\n") vira um novo parágrafo;
@@ -6,16 +6,16 @@
 window.NEXORA_CONTEUDO = {
   faq: [
     {
-      grupo: "Sobre a Ferramenta Licitações",
+      grupo: "Sobre o Avanço Licitações",
       itens: [
         { p: "O que esta ferramenta faz, na prática?",
-          r: "Órgãos públicos do Brasil inteiro publicam suas compras no PNCP, o Portal Nacional de Contratações Públicas. O problema é que o portal tem milhares de avisos, escritos em linguagem de edital, e ninguém consegue ler tudo todos os dias.\n\nA Ferramenta Licitações lê esses avisos por você, separa os que ainda aceitam proposta e organiza por categoria de produto, estado, valor e prazo. Cada compra tem um botão que leva ao edital oficial no PNCP.\n\nNão somos um órgão do governo e não participamos das licitações por você. A proposta é enviada por você, no sistema do órgão. Nosso trabalho é encurtar o caminho até a compra certa." },
+          r: "Órgãos públicos do Brasil inteiro publicam suas compras no PNCP, o Portal Nacional de Contratações Públicas. O problema é que o portal tem milhares de avisos, escritos em linguagem de edital, e ninguém consegue ler tudo todos os dias.\n\nO Avanço Licitações lê esses avisos por você, separa os que ainda aceitam proposta e organiza por categoria de produto, estado, valor e prazo. Cada compra tem um botão que leva ao edital oficial no PNCP.\n\nNão somos um órgão do governo e não participamos das licitações por você. A proposta é enviada por você, no sistema do órgão. Nosso trabalho é encurtar o caminho até a compra certa." },
         { p: "De onde vêm os dados e posso confiar neles?",
           r: "Todos os dados vêm da consulta pública do PNCP, que é o portal oficial do governo federal para divulgar contratações de órgãos federais, estaduais e municipais. Nada é inventado nem estimado por nós, com uma exceção: a classificação em categoria (cadeiras, material de limpeza, medicamentos e assim por diante) e em tipo (compra de produtos, serviço ou obra) é feita pela nossa ferramenta, lendo o texto do objeto da compra.\n\nComo essa classificação é automática, ela pode errar em objetos que misturam compra e serviço. Por isso, antes de decidir qualquer coisa, abra o edital. O edital é o único documento que vale: se houver diferença entre o que mostramos e o que está nele, vale o edital." },
         { p: "Com que frequência as informações são atualizadas?",
           r: "O site consulta o PNCP de hora em hora, buscando o que foi publicado nas últimas 24 horas, e uma vez por dia, de manhã cedo, faz uma conferência completa de tudo o que está aberto. A data e a hora da última atualização aparecem no topo das telas.\n\nA compra que acabou de ser publicada ganha a marca “Nova” por 24 horas. O serviço que roda essas consultas pertence ao GitHub, que às vezes atrasa a execução em alguns minutos ou até algumas horas. Por isso a hora mostrada pode não ser exatamente de hora em hora." },
         { p: "Aqui estão todas as licitações do Brasil?",
-          r: "Não, e é importante você saber disso. Mostramos compras que estão aceitando proposta agora, nas modalidades que coletamos e que se encaixam nas categorias que acompanhamos. O que fica de fora são compras de outras modalidades, compras que não se encaixam em nenhuma categoria e compras já encerradas.\n\nAlém disso, nem toda compra pública é publicada no PNCP. Alguns órgãos ainda usam apenas o próprio portal ou um sistema particular. Use a Ferramenta Licitações como um ponto de partida para achar oportunidades, e não como a lista completa do que existe." },
+          r: "Não, e é importante você saber disso. Mostramos compras que estão aceitando proposta agora, nas modalidades que coletamos e que se encaixam nas categorias que acompanhamos. O que fica de fora são compras de outras modalidades, compras que não se encaixam em nenhuma categoria e compras já encerradas.\n\nAlém disso, nem toda compra pública é publicada no PNCP. Alguns órgãos ainda usam apenas o próprio portal ou um sistema particular. Use o Avanço Licitações como um ponto de partida para achar oportunidades, e não como a lista completa do que existe." },
         { p: "Preciso ter empresa ou criar conta para usar?",
           r: "Para pesquisar produtos, ver o radar e consultar os órgãos, não. Qualquer pessoa pode usar, sem cadastro. Tudo o que você configura (perfil da empresa, oportunidades que acompanha) fica guardado no seu próprio navegador. Se você limpar os dados do navegador ou usar outro computador, essas informações não aparecem.\n\nPara participar de uma licitação, porém, é preciso ter CNPJ. O login, que guardará seus dados na nuvem e permitirá os alertas por e-mail, está em desenvolvimento junto com o plano pago." },
         { p: "A ferramenta garante que vou ganhar licitações?",
@@ -88,12 +88,12 @@ window.NEXORA_CONTEUDO = {
   /* Página "Quem somos". Edite à vontade: texto puro, uma linha em branco separa parágrafos. */
   quemsomos: {
     titulo: "O governo compra todos os dias. Nós ajudamos você a ver onde, a tempo de participar.",
-    intro: "A Ferramenta Licitações reúne em um só lugar as compras públicas que estão aceitando propostas, organiza tudo por produto, estado, valor e prazo, e leva você ao edital oficial.",
+    intro: "O Avanço Licitações reúne em um só lugar as compras públicas que estão aceitando propostas, organiza tudo por produto, estado, valor e prazo, e leva você ao edital oficial.",
     oque: {
       titulo: "O que é uma licitação, em poucas palavras",
       paragrafos: [
         "Prefeituras, governos estaduais e órgãos federais precisam comprar de tudo: papel, cadeiras, computadores, material de limpeza, merenda, obras. Por lei, essa compra é aberta. O órgão publica um edital e qualquer empresa que cumpra as regras pode mandar uma proposta. Isso é uma licitação (ou uma dispensa, quando a lei permite um processo mais simples).",
-        "Para o pequeno empresário, o difícil quase nunca é vender bem. É descobrir a compra a tempo. Os avisos ficam espalhados e, quando você encontra, o prazo às vezes está acabando. É esse problema que a Ferramenta Licitações quer resolver.",
+        "Para o pequeno empresário, o difícil quase nunca é vender bem. É descobrir a compra a tempo. Os avisos ficam espalhados e, quando você encontra, o prazo às vezes está acabando. É esse problema que o Avanço Licitações quer resolver.",
       ],
     },
     objetivo: {

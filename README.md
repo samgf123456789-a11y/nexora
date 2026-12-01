@@ -33,9 +33,9 @@ python collector/pncp_collector.py --reclassificar
 
 ## Ajuda, acompanhamento e planos
 
-- **Central de ajuda** (`#ajuda`): 26 perguntas e respostas com busca. Os textos ficam em `web/conteudo.js` e podem ser editados sem mexer no código (texto puro; linha em branco separa parágrafos).
+- A Central de ajuda foi retirada do menu. As perguntas e respostas continuam guardadas em `web/conteudo.js` (`faq`) para uso futuro.
 - **Minhas oportunidades** (`#acompanhar`): botão "Acompanhar" em cada oportunidade; situação (interesse, preparando, enviada, ganhei, não ganhei) e anotações. **Fica salvo só no navegador**; versão na nuvem depende do login. A segurança de um plano pago não pode ficar só no site: a liberação por plano precisa de login e banco (Supabase) para valer.
-- **Planos** (`#planos`): mostra o que já funciona e o que ainda não, com selos. Mostra o preço previsto do plano pago (R$ 7,99 por mês, definido em `web/conteudo.js`); ainda não há cobrança. Para ativar os botões "Enviar uma dúvida" e "Quero ser avisado", preencha `CONTATO_EMAIL` em `web/config.js`.
+- **Plano** (seção dentro de "Quem somos", `#quemsomos`): mostra o que já funciona e o que ainda não, com selos. Mostra o preço previsto do plano pago (R$ 1,99 por mês, definido em `web/conteudo.js`); ainda não há cobrança. Para ativar os botões "Enviar uma dúvida" e "Quero ser avisado", preencha `CONTATO_EMAIL` em `web/config.js`.
 
 ## No Radar
 
@@ -120,6 +120,12 @@ Sem Supabase, tudo funciona com o arquivo JSON e o perfil fica salvo só no nave
 coletar_abertas.bat / coletar_historico.bat   atalhos para Windows
 collector/   coletor Python (só biblioteca padrão) e classificador
 supabase/    schema.sql
-web/         site estático (HTML, CSS e JS puros); artes.js = ilustrações de cada tela (trocáveis por fotos)
+web/         site estático (HTML, CSS e JS puros); fotos.js = fotos de cada tela (veja o comentário no arquivo)
 .github/     automação diária
 ```
+
+
+## Preços pagos, fornecedores e alertas (novidades)
+- `collector/pncp_precos.py` roda na coleta diária e gera `web/data/precos.json`: contratos recentes (fornecedores, só empresas) e preço unitário homologado dos itens. Alimenta a pesquisa ("Quanto o governo pagou") e a aba Mercado > Fornecedores. Testes: `python3 -I collector/test_precos.py` (dados simulados; o primeiro uso real no GitHub confirma os campos do PNCP).
+- `collector/enviar_alertas.py` envia e-mail aos clientes do plano pago: compras novas que combinam com o perfil (filtros finos, na hora ou em resumo diário/semanal), aviso de prazo (3 dias e 1 dia) e de edital alterado nas compras que o cliente acompanha. A coleta `--modo atualizacao` detecta as alterações. Só liga quando os segredos (veja `supabase/SEGURANCA_SUPABASE.md`) existem. Testes: `python3 -I collector/test_alertas.py`.
+- Para dar o plano pago a alguém (antes de existir cobrança): no Supabase, tabela `perfis`, troque `plano` de `gratis` para `starter`.

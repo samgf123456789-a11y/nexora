@@ -51,15 +51,18 @@
 <dialog id="dlg-assinar">
   <form method="dialog" id="form-assinar">
     <h2>Começar 1 semana grátis</h2>
-    <p class="muted small">Depois do teste, R$ 9,99 por mês. Na página de pagamento você escolhe Pix, cartão ou boleto. Cancele quando quiser, em Minha conta.</p>
+    <p class="muted small">Plano mensal de R$ 9,99. Cancele quando quiser, em Minha conta.</p>
     <div class="field" style="margin:12px 0"><label for="as-nome">Nome completo ou razão social</label><input id="as-nome" autocomplete="name" maxlength="100" required></div>
     <div class="field"><label for="as-doc">CPF ou CNPJ</label><input id="as-doc" inputmode="numeric" autocomplete="off" maxlength="18" required></div>
     <p class="small muted" style="margin:8px 0 0">O CPF ou CNPJ é exigido pelo serviço de pagamento (Asaas) para emitir a cobrança. Não guardamos o número no nosso banco.</p>
+    <label class="chip" style="margin:14px 0 6px;align-items:flex-start;gap:8px;text-align:left"><input type="checkbox" id="as-aceite" style="margin-top:3px"><span>Autorizo a cobrança de <b>R$ 9,99 por mês</b> no meu cartão, a partir do 8º dia, até eu cancelar. Nos 7 primeiros dias nada é cobrado.</span></label>
     <p class="err" id="as-erro" role="alert"></p>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
-      <button class="btn primary" id="as-ok" type="button">Começar o teste grátis</button>
+      <button class="btn primary" id="as-ok" type="button">Começar o teste com cartão</button>
+      <button class="btn" id="as-pix" type="button">Prefiro Pix ou boleto</button>
       <button class="btn" value="cancel" formnovalidate>Cancelar</button>
     </div>
+    <p class="small muted" style="margin:10px 0 0">No cartão, ele é validado agora e a cobrança só começa depois da semana grátis. No Pix ou boleto, você recebe a cobrança todo mês e paga quando quiser.</p>
   </form>
 </dialog>
 <dialog id="dlg-login">

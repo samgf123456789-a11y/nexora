@@ -231,9 +231,8 @@
     if (TEM_SUPABASE) {
       try {
         const q = `${SB_URL}/rest/v1/oportunidades?select=*&order=data_encerramento_proposta.asc&limit=2000`;
-        S.dados = dadosValidos(await jget(q, { headers: cabSupa() }));
-        S.fonte = "PNCP (vio Avanço Licitações)"; S.geradoEm = null; S.demo = false;
-        return;
+        const linhas = dadosValidos(await jget(q, { headers: cabSupa() }));
+        if (linhas.length) { S.dados = linhas; S.fonte = "PNCP (via Avanço Licitações)"; S.geradoEm = null; S.demo = false; return; }   // tabela vazia: usa os arquivos
       } catch (e) { /* cai para arquivos */ }
     }
     for (const arq of ["data/oportunidades.json", "data/demo.json"]) {
@@ -708,19 +707,20 @@
     if (!r.ok) throw new Error(j.erro || "Não foi possível agora. Tente de novo em instantes.");
     return j;
   }
-  async function iniciarAssinatura() {
-    const erro = $("#as-erro"), btn = $("#as-ok"); erro.textContent = "";
+  async function iniciarAssinatura(forma) {
+    const erro = $("#as-erro"), btn = forma === "pix" ? $("#as-pix") : $("#as-ok"); erro.textContent = "";
+    if (forma !== "pix" && !$("#as-aceite").checked) { erro.textContent = "Marque a autorização da cobrança no cartão para continuar."; return; }
     const nome = $("#as-nome").value.trim(), documento = $("#as-doc").value.replace(/\D/g, "");
     if (nome.length < 3) { erro.textContent = "Informe o nome completo ou a razão social."; return; }
     if (documento.length !== 11 && documento.length !== 14) { erro.textContent = "Digite o CPF (11 números) ou o CNPJ (14 números)."; return; }
-    btn.disabled = true; btn.textContent = "Aguarde…";
+    const rotulo = btn.textContent; $("#as-ok").disabled = $("#as-pix").disabled = true; btn.textContent = "Aguarde…";
     try {
-      const j = await chamarFuncao("assinar", { nome, documento });
+      const j = await chamarFuncao("assinar", { nome, documento, forma: forma === "pix" ? "pix" : "cartao" });
       await carregarPerfilRemoto();
       if (j.url && URL_PAGAMENTO.test(j.url)) { location.href = j.url; return; }
       $("#dlg-assinar").close(); location.hash = "#conta";
     } catch (e) { erro.textContent = e.message; }
-    btn.disabled = false; btn.textContent = "Começar o teste grátis";
+    $("#as-ok").disabled = $("#as-pix").disabled = false; btn.textContent = rotulo;
   }
   async function cancelarAssinatura() {
     if (!confirm("Cancelar a assinatura? Você continua com o plano até o fim do período já pago ou do teste.")) return;
@@ -731,7 +731,9 @@
     const fim = S.planoAte ? new Date(S.planoAte).toLocaleDateString("pt-BR") : "";
     const teste = S.assin && S.assin.teste_ate && Date.parse(S.assin.teste_ate) > Date.now();
     let corpo;
-    if (S.plano === "pago") {
+    if (S.plano !== "pago" && S.assin && S.assin.status === "aguardando") {
+      corpo = '<p style="margin:8px 0"><b>Estamos confirmando o seu cartão.</b> Isso leva alguns instantes. Quando terminar, o plano aparece aqui.</p><button class="btn sm" data-acao="atualizar-plano">Atualizar agora</button> <button class="btn sm" data-acao="assinar">Tentar de novo</button> <span class="small muted" id="assinar-msg" role="status"></span>';
+    } else if (S.plano === "pago") {
       corpo = `<p style="margin:8px 0"><b>Plano ativo</b>${teste ? " (semana grátis)" : ""}${fim ? ", válido até <b>" + esc(fim) + "</b>" : ""}.</p>`
         + (S.assin && S.assin.status === "cancelada" ? '<p class="small muted">Assinatura cancelada: você segue até a data acima e nada mais será cobrado.</p>'
           : '<p class="small muted">A renovação é mensal. Você pode cancelar quando quiser.</p><button class="btn sm" data-acao="cancelar-assinatura">Cancelar assinatura</button>');
@@ -885,7 +887,7 @@
           <li>Você escolhe: aviso na hora, resumo por dia ou resumo por semana</li>
         </ul>
         <button class="btn primary" data-acao="assinar" style="width:100%">Assinar</button>
-        <p class="small muted" id="assinar-msg" role="status" style="margin:10px 0 0">Ainda não estamos cobrando. Quando o pagamento abrir, você terá 1 semana grátis para testar.</p>
+        <p class="small muted" id="assinar-msg" role="status" style="margin:10px 0 0">Cancele quando quiser. No cartão, nada é cobrado nos 7 primeiros dias.</p>
       </section>`;
     }
     const novas = lista.filter(ehNovidade);
@@ -1004,16 +1006,16 @@
     const equipe = (Q.equipe || "").trim()
       ? sec("Quem está por trás", Q.equipe.split(/\n\s*\n/).map((p) => `<p>${esc(p.trim())}</p>`).join(""))
       : "";
-    const planoCard = `<aside class="qs-plano" id="plano" aria-label="Plano pago">
+    const planoCard = S.plano === "pago" ? "" : `<aside class="qs-plano" id="plano" aria-label="Plano pago">
       <p class="qs-plano-preco"><b>R$ 9,99</b> <span>por mês</span></p>
         <p class="small" style="margin:4px 0 0;font-weight:700;color:var(--g-d)">Primeira semana grátis</p>
       <h2>Receba atualizações na hora de novas licitações que combinam com a sua empresa</h2>
       <p>Você diz o que vende e onde atua. Quando aparecer uma compra nova para você, chega um e-mail, sem precisar entrar no site.</p>
       <button class="btn primary grande" data-acao="assinar">Assinar</button>
-      <p class="small muted" id="assinar-msg" role="status" style="margin:10px 0 0">Ainda não estamos cobrando. Quando o pagamento abrir, você terá 1 semana grátis para testar.</p>
+      <p class="small muted" id="assinar-msg" role="status" style="margin:10px 0 0">Cancele quando quiser. No cartão, nada é cobrado nos 7 primeiros dias.</p>
     </aside>`;
     return `
-    <section class="qs-hero">
+    <section class="qs-hero${planoCard ? "" : " sem-plano"}">
       <div class="qs-hero-txt">
         <h1>${esc(Q.titulo)}</h1>
         <p>${esc(Q.intro)}</p>
@@ -1099,6 +1101,7 @@
     if (b.dataset.busca) { S.busca = b.dataset.busca; render(); return; }
     const a = b.dataset.acao;
     if (a === "avisos-navegador") { try { Notification.requestPermission().then(() => render()); } catch (e) { /* sem suporte */ } return; }
+    if (a === "atualizar-plano") { carregarPerfilRemoto().then(() => render()); return; }
     if (a === "cancelar-assinatura") { cancelarAssinatura(); return; }
     if (a === "cnpj") { buscarCnpj(); return; }
     if (a === "addpal") { const c = $("#p-pal"); const w = b.dataset.pal || ""; if (c && w && !norm(c.value).includes(norm(w))) c.value = (c.value.trim() ? c.value.trim().replace(/[,;]\s*$/, "") + ", " : "") + w; b.disabled = true; return; }
@@ -1188,7 +1191,8 @@
     enviarLogin("entrar");
   });
   document.addEventListener("input", (e) => { if (e.target && e.target.id === "p-cnpj") e.target.value = mascaraDoc(e.target.value); });
-  $("#as-ok").addEventListener("click", iniciarAssinatura);
+  $("#as-ok").addEventListener("click", () => iniciarAssinatura("cartao"));
+  $("#as-pix").addEventListener("click", () => iniciarAssinatura("pix"));
   $("#as-doc").addEventListener("input", (e) => { e.target.value = mascaraDoc(e.target.value); });
   $("#lg-criar").addEventListener("click", () => enviarLogin("criar"));
   $("#lg-confirmar").addEventListener("click", confirmarCodigo);

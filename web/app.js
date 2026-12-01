@@ -117,6 +117,7 @@
   const cabFav = () => ({ ...cabSupa(), "Content-Type": "application/json" });
   const logadoFav = () => TEM_SUPABASE && S.sessao && ID_UUID.test(S.sessao.user.id || "");
   async function enviarFav(id) {
+    await garantirSessao();
     const r = S.salvos[id]; if (!logadoFav() || !r || !ID_OK.test(id)) return;
     const corpo = { etapa: STATUS[r.status] ? r.status : "interesse", nota: String(r.nota || "").slice(0, 500), atualizado_em: new Date().toISOString() };
     try {
@@ -129,11 +130,13 @@
     } catch (e) { /* tenta de novo na próxima mudança ou no próximo login */ }
   }
   async function apagarFav(id) {
+    await garantirSessao();
     if (!logadoFav() || !ID_OK.test(id)) return; nuvemFav.delete(id);
     try { await fetch(`${SB_URL}/rest/v1/favoritas?oportunidade_id=eq.${encodeURIComponent(id)}&usuario_id=eq.${S.sessao.user.id}`, { method: "DELETE", headers: cabFav() }); } catch (e) { /* idem */ }
   }
   // Depois do login: junta o que está na conta com o que está neste navegador (o mais recente de cada compra vence).
   async function sincronizarFavoritas() {
+    await garantirSessao();
     if (!logadoFav()) return;
     try {
       const lista = await jget(`${SB_URL}/rest/v1/favoritas?select=oportunidade_id,etapa,nota,salvo_em,atualizado_em&limit=500`, { headers: cabSupa() });
@@ -272,8 +275,27 @@
     return h;
   }
   function abrirSessao(j) {
-    S.sessao = { access_token: j.access_token, user: { id: j.user.id, email: j.user.email } };
+    S.sessao = { access_token: j.access_token, refresh_token: j.refresh_token || "", exp: Date.now() + (Number(j.expires_in) || 3600) * 1000, user: { id: j.user.id, email: j.user.email } };
     gravarSessao(S.sessao);
+  }
+  // O login do Supabase vale ~1 hora. Antes de falar com o servidor, renovamos se estiver perto de vencer.
+  let renovando = null;
+  async function garantirSessao() {
+    const s = S.sessao; if (!s) return;
+    if ((s.exp || 0) - Date.now() > 120000) return;
+    if (renovando) return renovando;
+    renovando = (async () => {
+      try {
+        if (!s.refresh_token) throw new Error("sem renovação");
+        const r = await fetch(SB_URL + "/auth/v1/token?grant_type=refresh_token", { method: "POST", headers: { apikey: SB_KEY, "Content-Type": "application/json" }, body: JSON.stringify({ refresh_token: s.refresh_token }) });
+        const j = await r.json();
+        if (!r.ok || !j.access_token || !j.user) throw new Error("renovação recusada");
+        abrirSessao(j);
+      } catch (e) {
+        if (e.message !== "Failed to fetch") { S.sessao = null; gravarSessao(null); render(); }   // sessão vencida de vez: volta a pedir login
+      } finally { renovando = null; }
+    })();
+    return renovando;
   }
   // Código de verificação por e-mail (o Supabase manda o código no modelo "Confirm signup").
   async function postAuth(caminho, corpo) {
@@ -307,6 +329,7 @@
   }
   const listaTexto = (t) => norm(t || "").split(/[,;\n]/).map((x) => x.trim()).filter(Boolean).slice(0, 30).map((x) => x.slice(0, 60));
   async function salvarPerfilRemoto() {
+    await garantirSessao();
     if (!TEM_SUPABASE || !S.sessao) return;
     const p = S.perfil;
     const cnpj = String(p.cnpj || "").replace(/\D/g, "");
@@ -321,6 +344,7 @@
   }
   // Depois do login, o perfil guardado na nuvem vale mais do que o do navegador (se já for de empresa).
   async function carregarPerfilRemoto() {
+    await garantirSessao();
     if (!TEM_SUPABASE || !S.sessao || !ID_UUID.test(S.sessao.user.id || "")) return;
     try {
       const r = await jget(`${SB_URL}/rest/v1/perfis?id=eq.${S.sessao.user.id}&select=tipo,razao_social,cnpj,ufs_interesse,categorias_interesse,palavras_chave,valor_min,valor_max,plano,plano_ate,alerta_email,palavras_excluir,cidades,modalidades,prazo_min_dias,frequencia,urgente_imediato`, { headers: cabSupa() });
@@ -671,6 +695,7 @@
   /* ---- assinatura (Asaas, pelas funções do Supabase) */
   const URL_PAGAMENTO = /^https:\/\/(www\.)?(sandbox\.)?asaas\.com\//;
   async function chamarFuncao(nome, corpo) {
+    await garantirSessao();
     const r = await fetch(`${SB_URL}/functions/v1/${nome}`, { method: "POST", headers: cabSupa(), body: JSON.stringify(corpo || {}) });
     let j = {}; try { j = await r.json(); } catch (e) { /* sem corpo */ }
     if (r.status === 404 || r.status === 503) throw new Error("Ainda não estamos cobrando. Assim que o pagamento abrir, você poderá assinar por aqui.");
@@ -1164,6 +1189,7 @@
   $("#dlg-login").addEventListener("close", resetLogin);
   window.addEventListener("hashchange", () => { render(); window.scrollTo(0, 0); });
 
-  carregar().then(() => { render(); carregarPerfilRemoto(); });
+  Promise.resolve(garantirSessao()).then(() => carregar()).then(() => { render(); carregarPerfilRemoto(); });
+  setInterval(() => { garantirSessao(); }, 240000);
   carregarPrecos().then(() => { if (["pesquisa", "mercado"].includes(viewAtual())) render(true); });
 })();

@@ -297,7 +297,7 @@
         if (!r.ok || !j.access_token || !j.user) throw new Error("renovação recusada");
         abrirSessao(j);
       } catch (e) {
-        if (e.message !== "Failed to fetch") { S.sessao = null; gravarSessao(null); render(); }   // sessão vencida de vez: volta a pedir login
+        if (e.message !== "Failed to fetch") { S.sessao = null; gravarSessao(null); try { render(); } catch (e2) { /* a página ainda está abrindo */ } }   // sessão vencida de vez: volta a pedir login
       } finally { renovando = null; }
     })();
     return renovando;
@@ -1184,24 +1184,27 @@
     try { if (modoRec) await trocarSenha(cod); else await verificarCodigo(emailPendente, cod); if (!S.sessao) return; $("#dlg-login").close(); render(); carregarPerfilRemoto(); }
     catch (err) { $("#lg-erro").textContent = err.message; }
   }
-  $("#form-login").addEventListener("submit", (e) => {
+  $("#form-login")?.addEventListener("submit", (e) => {
     e.preventDefault();
     if (e.submitter && e.submitter.value === "cancel") { $("#dlg-login").close(); return; }
     if (!$("#lg-codigo").hidden) { confirmarCodigo(); return; }
     enviarLogin("entrar");
   });
   document.addEventListener("input", (e) => { if (e.target && e.target.id === "p-cnpj") e.target.value = mascaraDoc(e.target.value); });
-  $("#as-ok").addEventListener("click", () => iniciarAssinatura("cartao"));
-  $("#as-pix").addEventListener("click", () => iniciarAssinatura("pix"));
-  $("#as-doc").addEventListener("input", (e) => { e.target.value = mascaraDoc(e.target.value); });
-  $("#lg-criar").addEventListener("click", () => enviarLogin("criar"));
-  $("#lg-confirmar").addEventListener("click", confirmarCodigo);
-  $("#lg-esqueci").addEventListener("click", esqueciSenha);
-  $("#lg-reenviar").addEventListener("click", async () => { $("#lg-erro").textContent = ""; try { if (modoRec) await postAuth("/auth/v1/recover", { email: emailPendente }); else await reenviarCodigo(emailPendente); $("#lg-cod-msg").textContent = "Enviamos um novo código. Use o mais recente."; contagemReenvio(); } catch (e) { $("#lg-erro").textContent = e.message; } });
-  $("#dlg-login").addEventListener("close", resetLogin);
+  $("#as-ok")?.addEventListener("click", () => iniciarAssinatura("cartao"));
+  $("#as-pix")?.addEventListener("click", () => iniciarAssinatura("pix"));
+  $("#as-doc")?.addEventListener("input", (e) => { e.target.value = mascaraDoc(e.target.value); });
+  $("#lg-criar")?.addEventListener("click", () => enviarLogin("criar"));
+  $("#lg-confirmar")?.addEventListener("click", confirmarCodigo);
+  $("#lg-esqueci")?.addEventListener("click", esqueciSenha);
+  $("#lg-reenviar")?.addEventListener("click", async () => { $("#lg-erro").textContent = ""; try { if (modoRec) await postAuth("/auth/v1/recover", { email: emailPendente }); else await reenviarCodigo(emailPendente); $("#lg-cod-msg").textContent = "Enviamos um novo código. Use o mais recente."; contagemReenvio(); } catch (e) { $("#lg-erro").textContent = e.message; } });
+  $("#dlg-login")?.addEventListener("close", resetLogin);
   window.addEventListener("hashchange", () => { render(); window.scrollTo(0, 0); });
 
-  Promise.resolve(garantirSessao()).then(() => carregar()).then(() => { render(); carregarPerfilRemoto(); });
+  // Cada etapa da abertura é protegida: se uma falhar (ex.: login antigo que não renova), as outras seguem e a tela nunca fica em "Carregando…".
+  Promise.resolve().then(() => garantirSessao()).catch(() => { /* segue sem login */ })
+    .then(() => carregar()).catch(() => { S.dados = []; })
+    .then(() => { render(); carregarPerfilRemoto(); });
   setInterval(() => { garantirSessao(); }, 240000);
   carregarPrecos().then(() => { if (["pesquisa", "mercado"].includes(viewAtual())) render(true); });
 })();

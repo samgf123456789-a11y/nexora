@@ -161,14 +161,24 @@ def normalizar_registro(r: dict, incluir_outros: bool = False) -> dict | None:
 # ---------------------------------------------------------------- coleta
 def coletar(modo: str, ufs: list[str | None], modalidades: list[int], dias: int,
             limite_paginas: int | None, verboso: bool = True, incluir_outros: bool = False,
-            erros: list[str] | None = None) -> list[dict]:
-    """Coleta no PNCP. Se `erros` for passada, recebe uma frase por consulta que falhou."""
+            erros: list[str] | None = None, limite_minutos: float | None = None) -> list[dict]:
+    """Coleta no PNCP. Se `erros` for passada, recebe uma frase por consulta que falhou.
+    Com `limite_minutos`, para de pedir páginas ao estourar o tempo e devolve o que já juntou (parcial)."""
     hoje = date.today()
+    fim = time.monotonic() + limite_minutos * 60 if limite_minutos else None
+    estourou = False
     vistos: dict[str, dict] = {}
     total_lidos = 0
 
     for uf in ufs:
+        if estourou:
+            break
         for mod in modalidades:
+            if fim is not None and time.monotonic() > fim:
+                estourou = True
+                if erros is not None:
+                    erros.append(f"tempo esgotado ({limite_minutos:g} min): coleta parcial")
+                break
             params: dict = {"codigoModalidadeContratacao": mod}
             if uf:
                 params["uf"] = uf
@@ -188,6 +198,11 @@ def coletar(modo: str, ufs: list[str | None], modalidades: list[int], dias: int,
             try:
                 for reg in paginar(endpoint, params, limite_paginas):
                     lidos += 1
+                    if fim is not None and lidos % 50 == 0 and time.monotonic() > fim:
+                        estourou = True
+                        if erros is not None:
+                            erros.append(f"tempo esgotado ({limite_minutos:g} min): coleta parcial")
+                        break
                     if verboso and lidos % 500 == 0:
                         print(f"    ... {lidos} lidos ({uf or 'BR'}, modalidade {mod})", flush=True)
                     linha = normalizar_registro(reg, incluir_outros)
@@ -396,6 +411,8 @@ def main(argv=None) -> int:
                    help="códigos PNCP de modalidade (4, 6 e 8 por padrão)")
     p.add_argument("--dias", type=int, default=3, help="janela de publicação (modo publicacao)")
     p.add_argument("--limite-paginas", type=int, default=None, help="teto de páginas por consulta (testes)")
+    p.add_argument("--limite-minutos", type=float, default=None,
+                   help="tempo máximo da coleta; ao estourar, salva o que já juntou (parcial)")
     p.add_argument("--incluir-outros", action="store_true",
                    help="guarda também compras que não caem em nenhuma categoria (base bem maior)")
     p.add_argument("--acrescentar", action="store_true",
@@ -417,7 +434,8 @@ def main(argv=None) -> int:
 
     print(f"Avanço Licitações coletor | modo={a.modo} | UFs={ufs} | modalidades={mods}")
     erros: list[str] = []
-    linhas = coletar(a.modo, ufs, mods, a.dias, a.limite_paginas, incluir_outros=a.incluir_outros, erros=erros)
+    linhas = coletar(a.modo, ufs, mods, a.dias, a.limite_paginas, incluir_outros=a.incluir_outros, erros=erros,
+                    limite_minutos=a.limite_minutos)
     if erros:
         print(f"ATENÇÃO: {len(erros)} consulta(s) falharam; a coleta ficou parcial.", file=sys.stderr)
 

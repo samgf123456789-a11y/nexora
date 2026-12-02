@@ -722,6 +722,17 @@
     } catch (e) { erro.textContent = e.message; }
     $("#as-ok").disabled = $("#as-pix").disabled = false; btn.textContent = rotulo;
   }
+  // Cartão: vai direto para a página do Asaas (o Asaas pede CPF, telefone e endereço lá).
+  async function assinarDireto(btn, msg) {
+    const rotulo = btn.textContent; btn.disabled = true; btn.textContent = "Abrindo o Asaas…";
+    try {
+      const j = await chamarFuncao("assinar", { forma: "cartao" });
+      await carregarPerfilRemoto();
+      if (j.url && URL_PAGAMENTO.test(j.url)) { location.href = j.url; return; }
+      location.hash = "#conta";
+    } catch (e) { if (msg) msg.textContent = e.message; else alert(e.message); }
+    btn.disabled = false; btn.textContent = rotulo;
+  }
   async function cancelarAssinatura() {
     if (!confirm("Cancelar a assinatura? Você continua com o plano até o fim do período já pago ou do teste.")) return;
     try { await chamarFuncao("cancelar"); await carregarPerfilRemoto(); render(); } catch (e) { alert(e.message); }
@@ -887,7 +898,8 @@
           <li>Você escolhe: aviso na hora, resumo por dia ou resumo por semana</li>
         </ul>
         <button class="btn primary" data-acao="assinar" style="width:100%">Assinar</button>
-        <p class="small muted" id="assinar-msg" role="status" style="margin:10px 0 0">Cancele quando quiser. No cartão, nada é cobrado nos 7 primeiros dias.</p>
+        <p class="small muted" id="assinar-msg" role="status" style="margin:10px 0 0">Você vai para a página segura do Asaas colocar o cartão. Nos 7 primeiros dias nada é cobrado; depois, R$ 9,99 por mês até você cancelar.</p>
+        <p class="small" style="margin:6px 0 0"><button class="btn sm" data-acao="assinar-pix" type="button">Prefiro Pix ou boleto</button></p>
       </section>`;
     }
     const novas = lista.filter(ehNovidade);
@@ -1012,7 +1024,8 @@
       <h2>Receba atualizações na hora de novas licitações que combinam com a sua empresa</h2>
       <p>Você diz o que vende e onde atua. Quando aparecer uma compra nova para você, chega um e-mail, sem precisar entrar no site.</p>
       <button class="btn primary grande" data-acao="assinar">Assinar</button>
-      <p class="small muted" id="assinar-msg" role="status" style="margin:10px 0 0">Cancele quando quiser. No cartão, nada é cobrado nos 7 primeiros dias.</p>
+      <p class="small muted" id="assinar-msg" role="status" style="margin:10px 0 0">Você vai para a página segura do Asaas colocar o cartão. Nos 7 primeiros dias nada é cobrado; depois, R$ 9,99 por mês até você cancelar.</p>
+        <p class="small" style="margin:6px 0 0"><button class="btn sm" data-acao="assinar-pix" type="button">Prefiro Pix ou boleto</button></p>
     </aside>`;
     return `
     <section class="qs-hero${planoCard ? "" : " sem-plano"}">
@@ -1106,11 +1119,15 @@
     if (a === "cnpj") { buscarCnpj(); return; }
     if (a === "addpal") { const c = $("#p-pal"); const w = b.dataset.pal || ""; if (c && w && !norm(c.value).includes(norm(w))) c.value = (c.value.trim() ? c.value.trim().replace(/[,;]\s*$/, "") + ", " : "") + w; b.disabled = true; return; }
     if (a === "limpar") { S.filtros = { q: "", uf: "", cat: "", tipo: "", vmin: "", vmax: "", prazo: "", novas: "", ordem: "prazo" }; S.mostrar = PAGINA; render(); }
+    if (a === "assinar-pix") {
+      if (!S.sessao) { resetLogin(); $("#dlg-login").showModal(); return; }
+      $("#as-erro").textContent = ""; $("#dlg-assinar").showModal(); return;
+    }
     if (a === "assinar") {
       const m = $("#assinar-msg");
       if (TEM_SUPABASE && !S.sessao) { resetLogin(); $("#dlg-login").showModal(); if (m) m.textContent = "Crie sua conta para ser avisado quando o plano abrir. Ainda não estamos cobrando."; return; }
       if (TEM_SUPABASE && S.plano === "pago") { location.hash = "#conta"; return; }
-      if (TEM_SUPABASE) { $("#as-erro").textContent = ""; $("#dlg-assinar").showModal(); return; }
+      if (TEM_SUPABASE) { assinarDireto(b, m); return; }
       if (emailContato) { location.href = `mailto:${emailContato}?subject=${encodeURIComponent("Quero assinar os avisos por e-mail")}`; return; }
       if (m) m.textContent = "O pagamento ainda não foi ativado. Assim que estiver pronto, o botão passa a funcionar.";
       return;

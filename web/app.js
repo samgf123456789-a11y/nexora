@@ -1165,7 +1165,7 @@
   }
   async function enviarLogin(modo) {
     const email = $("#lg-email").value.trim(), senha = $("#lg-senha").value;
-    $("#lg-erro").textContent = "";
+    $("#lg-erro").textContent = ""; modoRec = false;   // entrar ou criar conta nunca é "esqueci a senha"
     if (!email || !senha) { $("#lg-erro").textContent = "Informe o e-mail e a senha."; return; }
     if (modo === "criar" && (senha.length < 10 || senha.length > 72)) { $("#lg-erro").textContent = "Escolha uma senha de 10 a 72 caracteres. Uma frase longa é mais segura que uma palavra complicada."; return; }
     try { await authSupa(modo, email, senha); $("#dlg-login").close(); render(); carregarPerfilRemoto(); }

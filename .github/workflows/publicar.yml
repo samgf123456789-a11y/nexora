@@ -11,8 +11,8 @@ name: Coletar e publicar o site
 
 on:
   schedule:
-    - cron: "0 9 * * *"    # 06h em Brasília: coleta completa
-    - cron: "20 * * * *"   # a cada hora (minuto 20): coleta leve
+    - cron: "13 9 * * *"   # ~06h em Brasília: coleta completa (fora da hora cheia, que o GitHub costuma pular)
+    - cron: "47 * * * *"   # a cada hora (minuto 47): coleta leve
   workflow_dispatch:
     inputs:
       completa:
@@ -61,13 +61,17 @@ jobs:
           FORCAR: ${{ github.event.inputs.completa }}
         run: |
           COMPLETA=false
-          if [ "$EVENTO" = "schedule" ] && [ "$AGENDA" = "0 9 * * *" ]; then COMPLETA=true; fi
+          if [ "$EVENTO" = "schedule" ] && [ "$AGENDA" = "13 9 * * *" ]; then COMPLETA=true; fi
           if [ "$FORCAR" = "true" ]; then COMPLETA=true; fi
           # Sem memória (cache apagado), a coleta leve junta os últimos 7 dias e o site sobe rápido.
           # A completa só roda na agenda das 06h ou quando você pedir: assim um simples envio de arquivo nunca trava.
           DIAS=1
           if ! grep -q '"ultima_completa_em":"' web/data/oportunidades.json 2>/dev/null; then DIAS=7; fi
           echo "dias=$DIAS" >> "$GITHUB_OUTPUT"
+          # Quando você só sobe um arquivo, não precisa coletar de novo: publica o que já está guardado (leva ~1 minuto).
+          PULAR=false
+          if [ "$EVENTO" = "push" ] && [ "$COMPLETA" = "false" ] && [ -s web/data/oportunidades.json ] && [ "$(wc -c < web/data/oportunidades.json)" -gt 2000 ]; then PULAR=true; fi
+          echo "pular=$PULAR" >> "$GITHUB_OUTPUT"
           echo "completa=$COMPLETA" >> "$GITHUB_OUTPUT"
           echo "Coleta completa: $COMPLETA"
 
@@ -82,18 +86,19 @@ jobs:
 
       - name: Coleta leve (publicadas nas últimas 24h)
         id: leve
-        if: steps.modo.outputs.completa != 'true'
+        if: steps.modo.outputs.completa != 'true' && steps.modo.outputs.pular != 'true'
         continue-on-error: true
         timeout-minutes: 30
         run: python collector/pncp_collector.py --modo publicacao --dias ${{ steps.modo.outputs.dias }} --memoria --limite-minutos 25
 
       # Detecta editais alterados (prazo, situação, valor) para avisar quem acompanha. Roda a cada 3 horas, na coleta leve.
       - name: Editais alterados nas últimas 24h
-        if: steps.modo.outputs.completa != 'true'
+        if: steps.modo.outputs.completa != 'true' && steps.modo.outputs.pular != 'true'
         continue-on-error: true
+        timeout-minutes: 25
         run: |
           if [ $(( $(date -u +%H) % 3 )) -eq 0 ]; then
-            python collector/pncp_collector.py --modo atualizacao --dias 1 --memoria
+            python collector/pncp_collector.py --modo atualizacao --dias 1 --memoria --limite-minutos 20
           else
             echo "Fora do horário das alterações (a cada 3 horas)."
           fi
@@ -107,6 +112,7 @@ jobs:
 
       # Alertas por e-mail para quem tem plano pago. Sem os segredos configurados, não faz nada.
       - name: Enviar alertas por e-mail
+        if: steps.modo.outputs.pular != 'true'
         continue-on-error: true
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}

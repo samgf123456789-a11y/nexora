@@ -293,6 +293,23 @@ class TestSeguranca(unittest.TestCase):
             (raiz / "config.js").write_text('K="' + self._jwt("service_role") + '"', encoding="utf-8")
             self.assertTrue(verificar(raiz)[1])
 
+    def test_limite_de_tempo_devolve_parcial(self):
+        import pncp_collector as pc
+        chamadas = []
+        original = pc.paginar
+        pc.paginar = lambda *a, **k: chamadas.append(1) or iter([])
+        try:
+            erros = []
+            r = pc.coletar("abertas", ["SP", "RJ"], [4, 6], 3, None, verboso=False, erros=erros, limite_minutos=-1)
+            self.assertEqual(r, [])
+            self.assertEqual(chamadas, [])                     # estourou antes da primeira consulta
+            self.assertTrue(any("tempo esgotado" in e for e in erros))
+            erros = []
+            pc.coletar("abertas", ["SP"], [4], 3, None, verboso=False, erros=erros, limite_minutos=5)
+            self.assertEqual(erros, [])                        # com folga, coleta normal
+        finally:
+            pc.paginar = original
+
 
 if __name__ == "__main__":
     unittest.main()

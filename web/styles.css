@@ -363,3 +363,27 @@ dialog::backdrop{background:rgba(2,47,45,.6)}
 h3{font-family:var(--f-body)}
 .brand img{width:44px;height:44px}
 @media (max-width:760px){.brand img{width:38px;height:38px}}
+
+/* marca no topo: uma frase só, "Avanço" em branco e "Licitações" em dourado */
+.brand-nome{font:600 25px/1 var(--f-display);letter-spacing:-.005em;color:#fff;white-space:nowrap}
+.brand-nome em{font-style:normal;color:var(--y)}
+.nav a[hidden]{display:none}
+.nav a.nav-cta{border:1.5px solid var(--y);color:var(--y);font-weight:600;margin-left:4px}
+.nav a.nav-cta:hover{background:var(--y);color:var(--g-d)}
+.nav a.nav-cta[aria-current]{box-shadow:none}
+@media (max-width:760px){.brand-nome{font-size:21px}}
+
+/* janela de login */
+.lg-tabs{display:flex;gap:0;margin:14px 0 12px;border-bottom:1px solid var(--line)}
+.lg-tabs button{flex:1;appearance:none;background:none;border:0;border-bottom:3px solid transparent;margin-bottom:-1px;padding:10px 8px;font:600 16px var(--f-body);color:var(--muted);cursor:pointer}
+.lg-tabs button[aria-selected="true"]{color:var(--g);border-bottom-color:var(--g)}
+.btn-google{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:11px 14px;margin:6px 0 0;background:#fff;border:1px solid #747775;border-radius:var(--r-sm);font:600 15.5px var(--f-body);color:#1f1f1f;cursor:pointer}
+.btn-google:hover{background:#F6F8FD}
+.lg-ou{display:flex;align-items:center;gap:12px;margin:14px 0 0;color:var(--muted);font-size:13.5px}
+.lg-ou::before,.lg-ou::after{content:"";flex:1;height:1px;background:var(--line)}
+[hidden]{display:none!important}
+.nav{gap:2px;flex-wrap:nowrap}
+.nav a{font-size:14px;padding:8px 8px;white-space:nowrap}
+.nav a.nav-cta{padding:6px 12px;margin-left:6px}
+@media (max-width:1180px){.nav{flex-wrap:wrap}}
+@media (max-width:760px){.nav{flex-wrap:nowrap;overflow-x:auto}}

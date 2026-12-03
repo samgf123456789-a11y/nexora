@@ -763,7 +763,7 @@
       <h2>Acesso</h2>
       ${TEM_SUPABASE
         ? (logado ? `<p style="margin:8px 0">Conectado como <b>${esc(S.sessao.user.email)}</b>. <button class="btn sm" data-acao="sair">Sair</button></p>`
-          : `<p class="muted" style="margin:8px 0">Entre para salvar o perfil na nuvem e usar em qualquer aparelho. <button class="btn primary sm" data-acao="login">Entrar ou criar conta</button></p>`)
+          : `<p class="muted" style="margin:8px 0">Entre para salvar o perfil na nuvem e usar em qualquer aparelho. <button class="btn primary sm" data-acao="login">Login</button> <button class="btn sm" data-acao="cadastrar">Cadastrar</button></p>`)
         : '<p class="muted" style="margin:8px 0">O login será ativado quando o Supabase for configurado (veja o README). Por enquanto, o perfil fica salvo só neste navegador.</p>'}
     </section>
     ${blocoPlano()}
@@ -1066,7 +1066,7 @@
     });
     if (v !== "oportunidades" && S._estavaOp) { S.vistoAte = Date.now(); gravarLocal("nexora_visto_oport", S.vistoAte); }
     S._estavaOp = v === "oportunidades";
-    atualizarSelo();
+    atualizarSelo(); atualizarNavConta();
     $("#rodape").textContent = S.demo ? "Modo demonstração" : "";
     if (ativo) { const n = document.getElementById(ativo); if (n) { n.focus(); try { if (pos != null) n.setSelectionRange(pos, pos); } catch (e) { /* tipo sem seleção */ } } }
   }
@@ -1120,12 +1120,12 @@
     if (a === "addpal") { const c = $("#p-pal"); const w = b.dataset.pal || ""; if (c && w && !norm(c.value).includes(norm(w))) c.value = (c.value.trim() ? c.value.trim().replace(/[,;]\s*$/, "") + ", " : "") + w; b.disabled = true; return; }
     if (a === "limpar") { S.filtros = { q: "", uf: "", cat: "", tipo: "", vmin: "", vmax: "", prazo: "", novas: "", ordem: "prazo" }; S.mostrar = PAGINA; render(); }
     if (a === "assinar-pix") {
-      if (!S.sessao) { resetLogin(); $("#dlg-login").showModal(); return; }
+      if (!S.sessao) { abrirLogin(); return; }
       $("#as-erro").textContent = ""; $("#dlg-assinar").showModal(); return;
     }
     if (a === "assinar") {
       const m = $("#assinar-msg");
-      if (TEM_SUPABASE && !S.sessao) { resetLogin(); $("#dlg-login").showModal(); if (m) m.textContent = "Crie sua conta para ser avisado quando o plano abrir. Ainda não estamos cobrando."; return; }
+      if (TEM_SUPABASE && !S.sessao) { abrirLogin("cadastrar"); if (m) m.textContent = "Crie sua conta para ser avisado quando o plano abrir. Ainda não estamos cobrando."; return; }
       if (TEM_SUPABASE && S.plano === "pago") { location.hash = "#conta"; return; }
       if (TEM_SUPABASE) { assinarDireto(b, m); return; }
       if (emailContato) { location.href = `mailto:${emailContato}?subject=${encodeURIComponent("Quero assinar os avisos por e-mail")}`; return; }
@@ -1145,7 +1145,9 @@
       const lista = ordenar(filtrar(abertas(), S.filtros), S.filtros.ordem);
       baixarCSV(lista, "ferramenta-licitacoes-oportunidades.csv");
     }
-    if (a === "login") { resetLogin(); $("#dlg-login").showModal(); }
+
+    if (a === "login" || a === "cadastrar") { e.preventDefault(); abrirLogin(a); return; }
+    if (a === "tab-login" || a === "tab-cadastrar") { modoDialogo(a === "tab-login" ? "login" : "cadastrar"); return; }
     if (a === "sair") sair();
   });
 
@@ -1157,6 +1159,46 @@
     $("#lg-nova-box").hidden = !(ligada && modoRec); $("#lg-nova").value = "";
     $("#lg-cod-msg").textContent = ligada ? msg : ""; $("#lg-cod").value = "";
     if (ligada) setTimeout(() => $("#lg-cod").focus(), 50);
+  }
+  // Janela de Login / Cadastrar (a mesma, com duas abas) e entrada pelo Google
+  let modoLogin = "login", googleOk = false;
+  function modoDialogo(m) {
+    modoLogin = m === "cadastrar" ? "cadastrar" : "login"; const cad = modoLogin === "cadastrar";
+    $("#tab-login").setAttribute("aria-selected", String(!cad)); $("#tab-cadastrar").setAttribute("aria-selected", String(cad));
+    $("#login-titulo").textContent = cad ? "Criar conta no Avanço Licitações" : "Entrar no Avanço Licitações";
+    $("#lg-sub").textContent = cad ? "Crie sua conta para salvar filtros e o perfil da empresa e receber alertas por e-mail." : "Entre para continuar de onde parou.";
+    $("#lg-google-txt").textContent = cad ? "Cadastrar com o Google" : "Entrar com o Google";
+    $("#lg-entrar").hidden = cad; $("#lg-criar").hidden = !cad; $("#lg-esqueci").hidden = cad;
+    $("#lg-criar").classList.toggle("primary", cad);
+    $("#lg-senha").autocomplete = cad ? "new-password" : "current-password";
+    $("#lg-erro").textContent = "";
+  }
+  function abrirLogin(m) { resetLogin(); modoDialogo(m === "cadastrar" ? "cadastrar" : "login"); $("#lg-google").hidden = !googleOk; $("#dlg-login").showModal(); }
+  function entrarComGoogle() {
+    if (!SB_URL) return;
+    location.href = SB_URL + "/auth/v1/authorize?provider=google&prompt=select_account&redirect_to=" + encodeURIComponent(location.href.split("#")[0]);
+  }
+  // O Supabase só mostra o botão do Google se o login com Google estiver ligado no projeto.
+  async function verificarGoogle() {
+    if (!TEM_SUPABASE) return;
+    try { const r = await fetch(SB_URL + "/auth/v1/settings", { headers: { apikey: SB_KEY } }); const j = await r.json(); googleOk = !!(j.external && j.external.google); } catch (e) { googleOk = false; }
+  }
+  // Volta do Google: os dados do login chegam no endereço (#access_token=...). Guardamos a sessão e limpamos o endereço.
+  async function entrarPeloEndereco() {
+    const h = location.hash; if (!TEM_SUPABASE || !/^#(access_token|error)=/.test(h)) return "";
+    const q = new URLSearchParams(h.slice(1));
+    history.replaceState(null, "", location.href.split("#")[0] + "#conta");
+    if (q.get("error")) return "Não foi possível entrar com o Google. Tente de novo ou use o e-mail e a senha.";
+    try {
+      const r = await fetch(SB_URL + "/auth/v1/user", { headers: { apikey: SB_KEY, Authorization: "Bearer " + q.get("access_token") } });
+      const u = await r.json(); if (!r.ok || !u.id) throw new Error("usuário");
+      abrirSessao({ access_token: q.get("access_token"), refresh_token: q.get("refresh_token") || "", expires_in: q.get("expires_in"), user: u });
+    } catch (e) { return "Não foi possível entrar com o Google. Tente de novo ou use o e-mail e a senha."; }
+    return "";
+  }
+  function atualizarNavConta() {
+    const sem = TEM_SUPABASE && !S.sessao;
+    $("#nav-login").hidden = !sem; $("#nav-cadastrar").hidden = !sem; $("#nav-conta").hidden = sem;
   }
   function resetLogin() { modoRec = false; emailPendente = ""; telaCodigo(false); $("#lg-erro").textContent = ""; $("#lg-senha").value = ""; }
   function contagemReenvio() {
@@ -1205,8 +1247,9 @@
     e.preventDefault();
     if (e.submitter && e.submitter.value === "cancel") { $("#dlg-login").close(); return; }
     if (!$("#lg-codigo").hidden) { confirmarCodigo(); return; }
-    enviarLogin("entrar");
+    enviarLogin(modoLogin === "cadastrar" ? "criar" : "entrar");
   });
+  $("#lg-google-btn")?.addEventListener("click", entrarComGoogle);
   document.addEventListener("input", (e) => { if (e.target && e.target.id === "p-cnpj") e.target.value = mascaraDoc(e.target.value); });
   $("#as-ok")?.addEventListener("click", () => iniciarAssinatura("cartao"));
   $("#as-pix")?.addEventListener("click", () => iniciarAssinatura("pix"));
@@ -1219,9 +1262,12 @@
   window.addEventListener("hashchange", () => { render(); window.scrollTo(0, 0); });
 
   // Cada etapa da abertura é protegida: se uma falhar (ex.: login antigo que não renova), as outras seguem e a tela nunca fica em "Carregando…".
-  Promise.resolve().then(() => garantirSessao()).catch(() => { /* segue sem login */ })
+  let erroGoogle = "";
+  Promise.resolve().then(() => entrarPeloEndereco()).then((m) => { erroGoogle = m || ""; }).catch(() => { /* segue sem login */ })
+    .then(() => garantirSessao()).catch(() => { /* segue sem login */ })
+    .then(() => verificarGoogle())
     .then(() => carregar()).catch(() => { S.dados = []; })
-    .then(() => { render(); carregarPerfilRemoto(); });
+    .then(() => { render(); carregarPerfilRemoto(); if (erroGoogle) { abrirLogin(); $("#lg-erro").textContent = erroGoogle; } });
   setInterval(() => { garantirSessao(); }, 240000);
   carregarPrecos().then(() => { if (["pesquisa", "mercado"].includes(viewAtual())) render(true); });
 })();

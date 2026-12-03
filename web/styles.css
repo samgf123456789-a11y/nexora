@@ -1,18 +1,19 @@
 /* Avanço Licitações — identidade: verde-mata + marca-texto amarelo + carimbo vermelho (só para urgência). */
 :root{
-  --ink:#11302A; --g:#0F6B4F; --g-d:#0A4A37; --g-soft:#E3F1EA;
-  --y:#F4C84A; --y-soft:#FFF4CC; --r:#B83A22; --r-soft:#FBE8E2;
-  --bg:#F6F7F3; --card:#FFFFFF; --muted:#52645C; --line:#D9DFD6; --off:#7C8A83;
-  --warn:#8A5300; --warn-bg:#FFF4CC; --ok:#0F6B4F; --danger:#B83A22;
+  /* Avanço Licitações: verde-petróleo e creme da logo; o dourado só aparece em filetes finos, como na marca. */
+  --ink:#0E2523; --g:#034744; --g-d:#022F2D; --g-soft:#E4EEEC;
+  --y:#F4B81C; --y-soft:#F1EDDF; --r:#B3361F; --r-soft:#F8E6E1;
+  --bg:#F7F5EE; --card:#FFFFFF; --muted:#52615E; --line:#DDD9CB; --off:#7B8784;
+  --warn:#6B5313; --warn-bg:#F1EDDF; --ok:#034744; --danger:#B3361F;
   /* nomes antigos, mantidos para o app.js */
   --navy:var(--ink); --navy-2:var(--g-d); --blue:var(--g); --blue-soft:var(--g-soft);
   --r-sm:6px; --r-md:8px;
-  --f-display:"Public Sans","Segoe UI",system-ui,sans-serif;
+  --f-display:"Source Serif 4","Iowan Old Style","Georgia",serif;
   --f-body:"Public Sans","Segoe UI",system-ui,sans-serif;
 }
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;color:var(--ink);font:16px/1.55 var(--f-body);background-color:var(--g-d);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23fff' stroke-width='1'%3E%3Cpath d='M32 0L64 32L32 64L0 32Z' stroke-opacity='.24'/%3E%3Cpath d='M32 12L52 32L32 52L12 32Z' stroke-opacity='.15'/%3E%3C/g%3E%3Cg fill='%23fff'%3E%3Ccircle cx='32' cy='32' r='2.2' fill-opacity='.3'/%3E%3Ccircle cx='0' cy='0' r='1.8' fill-opacity='.22'/%3E%3Ccircle cx='64' cy='0' r='1.8' fill-opacity='.22'/%3E%3Ccircle cx='0' cy='64' r='1.8' fill-opacity='.22'/%3E%3Ccircle cx='64' cy='64' r='1.8' fill-opacity='.22'/%3E%3C/g%3E%3C/svg%3E"),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='256' height='256' viewBox='0 0 256 256'%3E%3Cg fill='none' stroke='%23fff' stroke-opacity='.07' stroke-width='1.5'%3E%3Ccircle cx='128' cy='128' r='40'/%3E%3Ccircle cx='128' cy='128' r='72'/%3E%3Ccircle cx='128' cy='128' r='104'/%3E%3Cpath d='M0 128H256M128 0V256' stroke-opacity='.05'/%3E%3C/g%3E%3C/svg%3E"),radial-gradient(1200px 600px at 85% -10%,rgba(255,255,255,.14),transparent 60%),linear-gradient(165deg,#0F6B4F 0%,#0A4A37 55%,#073528 100%);background-attachment:fixed}
+body{margin:0;color:var(--ink);font:16px/1.55 var(--f-body);background:var(--bg)}
 h1,h2,h3{font-family:var(--f-display);margin:0;letter-spacing:-.01em}
 h1{font-size:32px;line-height:1.12;font-weight:700} h2{font-size:20px;font-weight:700} h3{font-size:16px}
 a{color:var(--g)} button,input,select{font:inherit;color:inherit}
@@ -238,14 +239,6 @@ dialog::backdrop{background:rgba(17,48,42,.55)}
 .plano-lista li{padding:10px 0;border-top:1px solid var(--line)}
 @media (max-width:760px){.qs-hero .qs-plano{order:0}.plano-lista{grid-template-columns:1fr}}
 
-/* Fundo verde detalhado: a página é uma folha clara sobre o padrão verde */
-.top{box-shadow:0 2px 0 var(--y),0 6px 18px rgba(0,0,0,.18)}
-.main{background:var(--bg);width:calc(100% - 48px);max-width:1240px;margin:28px auto 28px;border-radius:16px;border:1px solid rgba(255,255,255,.55);box-shadow:0 18px 50px rgba(0,0,0,.28),inset 0 0 0 6px #fff;padding:36px 38px 56px}
-.foot{background:transparent;border-top:0;color:rgba(255,255,255,.86)}
-.foot-in{color:rgba(255,255,255,.86)}
-.foot b{color:#fff}
-@media (max-width:760px){.main{width:calc(100% - 20px);margin:14px auto;padding:22px 16px 40px;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.25),inset 0 0 0 4px #fff}}
-@media print{body{background:#fff!important}.main{box-shadow:none;border:0;margin:0;width:100%;padding:0}.foot{color:#000}.foot-in,.foot b{color:#000}}
 .erro{color:#B83A22;font-weight:600}
 .aderencia summary{cursor:pointer;list-style:none}.aderencia ul{margin:6px 0 0;padding-left:18px;font-size:13px}.ad-sim li::marker{content:"✓ ";color:#1E7A55}.ad-nao li::marker{content:"• ";color:#B83A22}.aderencia{margin-top:4px}
 .aderencia ul{text-align:left;display:inline-block}
@@ -259,3 +252,114 @@ h1,h2,h3{font-weight:600;letter-spacing:0}.qs-destaque,.org-n b,.kpi .v,.preco b
 
 .brand img{width:38px;height:38px;flex:none;border-radius:8px;display:block}
 .qs-hero.sem-plano{grid-template-columns:1fr}.qs-hero.sem-plano h1{max-width:26ch}
+
+/* =====================================================================
+   Identidade visual v2
+   Estrutura: faixa verde-petróleo no topo e no rodapé, conteúdo sobre papel creme.
+   Títulos em serifa (ecoa o "A" da logo); interface e números em Public Sans.
+   ===================================================================== */
+h1,h2,h3.serif{font-family:var(--f-display)}
+h1{font-weight:600;letter-spacing:-.015em}
+h2{font-family:var(--f-display);font-weight:600;letter-spacing:-.005em;font-size:22px}
+.topline h1,.qs-hero h1,.hero h1{font-weight:600}
+a{color:var(--g)}
+:focus-visible{outline:3px solid var(--g);outline-offset:2px}
+
+/* topo */
+.top{background:var(--g);border-bottom:0;box-shadow:inset 0 -2px 0 var(--y)}
+.top-in{padding:12px 32px 14px}
+.brand{color:#fff;gap:12px}
+.brand img{border-radius:6px}
+.brand b{font:600 23px var(--f-display);letter-spacing:-.005em;color:#fff}
+.brand small{font:500 11.5px var(--f-body);letter-spacing:.14em;text-transform:uppercase;color:#C9DAD6;margin-top:3px}
+.nav a{color:#D5E3E0;font-size:14.5px;padding:8px 11px;border-radius:4px}
+.nav a:hover{background:rgba(255,255,255,.1);color:#fff}
+.nav a[aria-current="page"]{color:#fff;font-weight:600;background:transparent;box-shadow:inset 0 -2px 0 var(--y)}
+.top :focus-visible{outline-color:#fff}
+.nav-badge{background:#fff;color:var(--g)}
+
+/* página: papel liso, sem moldura */
+.main{background:transparent;width:100%;max-width:1240px;margin:0 auto;padding:40px 32px 64px;border:0;border-radius:0;box-shadow:none}
+.foot{background:var(--g-d);border-top:0;color:#B9CFCA}
+.foot-in{color:#B9CFCA;padding:22px 32px}
+.foot b{color:#fff}
+.foot a{color:#fff}
+
+/* cabeçalho de cada tela */
+.topline{margin-bottom:28px;padding-bottom:22px;border-bottom:1px solid var(--line)}
+.topline h1{font-size:34px;max-width:none}
+.topline p{font-size:17px;max-width:62ch}
+
+/* blocos */
+.card{border-radius:var(--r-md);border-color:var(--line)}
+.kpis{border-radius:var(--r-md)}
+.kpi .v{font:600 34px var(--f-display);letter-spacing:-.01em;font-variant-numeric:lining-nums tabular-nums;color:var(--g)}
+.kpi .l{font-size:13.5px;font-weight:500}
+.bar .fill{background:var(--g)}
+.bar .track{background:#E7E4D7}
+.opp h3{font-weight:600}
+.opp .val{font:700 19px var(--f-body);font-variant-numeric:tabular-nums;color:var(--g-d)}
+.guia{background:#FBFAF5}
+.acomp{background:#F1EFE4}
+.org-n b,.qs-plano-preco b,.preco b{font-family:var(--f-display)}
+
+/* botões */
+.btn{border:1.5px solid var(--g);color:var(--g);background:transparent;border-radius:var(--r-sm);font-weight:600}
+.btn:hover{background:var(--g-soft)}
+.btn.primary{background:var(--g);border-color:var(--g);color:#fff}
+.btn.primary:hover{background:var(--g-d);border-color:var(--g-d)}
+.btn.ligado{background:var(--g-soft);border-color:var(--g);color:var(--g-d)}
+.chip{border-color:var(--line);background:#fff}
+.chip:hover{border-color:var(--g);color:var(--g)}
+.chip.ativo{background:var(--g);border-color:var(--g);color:#fff}
+.field input:focus,.field select:focus{border-color:var(--g);outline:0;box-shadow:0 0 0 3px rgba(3,71,68,.18)}
+
+/* etiquetas: nada de marca-texto amarelo */
+.tag{background:var(--g-soft);color:var(--g-d)}
+.tag.ok{background:var(--g);color:#fff}
+.tag.warn{background:var(--r-soft);color:var(--r)}
+.banner,.aviso-obra{background:var(--y-soft);color:var(--warn);border:1px solid #DED6B8}
+.note{border-left-color:var(--g);background:var(--g-soft)}
+
+/* tela inicial */
+.hero{background:var(--g);border-radius:10px}
+.hero p{color:#C9DAD6}
+.hero .btn.primary,.qs-cta .btn.primary{background:#fff;border-color:#fff;color:var(--g)}
+.hero .btn.primary:hover,.qs-cta .btn.primary:hover{background:var(--g-soft);border-color:var(--g-soft);color:var(--g-d)}
+.hero :focus-visible{outline-color:#fff}
+.qs-hero{margin:4px 0 34px;gap:24px 56px}
+.qs-hero h1{font-size:46px;line-height:1.06;letter-spacing:-.02em;max-width:17ch}
+.qs-hero p{font-size:18px}
+.qs-hero.sem-plano h1{max-width:20ch}
+.qs-sec{border-top:1px solid var(--line);padding:38px 0}
+.qs-sec h2{font-size:24px}
+.qs-destaque{font:600 25px/1.35 var(--f-display)}
+.qs-plano{border:1px solid var(--line);border-top:4px solid var(--g);border-radius:var(--r-md);box-shadow:none}
+.qs-plano h2{font-size:22px}
+.qs-plano-preco b{color:var(--g)}
+.qs-oferta{background:var(--g-soft);border:1px solid var(--line);border-left:5px solid var(--g);border-radius:var(--r-md)}
+.passos li::before{background:var(--g);font-family:var(--f-display)}
+.publico>div,.principios>div{border-top:2px solid var(--g)}
+.principios>div:nth-child(2),.principios>div:nth-child(3){border-top-color:var(--g)}
+.qs-cta{background:var(--g);border-radius:10px}
+.dd.sim li::before{background:var(--g)}
+.novo-dest{border-left-color:var(--g)}
+
+dialog{border-radius:10px;box-shadow:0 20px 60px rgba(2,47,45,.35)}
+dialog h2{font-size:22px}
+dialog::backdrop{background:rgba(2,47,45,.6)}
+
+@media (max-width:1100px){.nav{flex:1 1 100%;margin-left:0}}
+@media (max-width:760px){
+  .top-in{padding:10px 16px 8px}
+  .brand b{font-size:21px}
+  .nav a{color:#D5E3E0}
+  .main{width:100%;margin:0;padding:26px 16px 48px;border-radius:0;box-shadow:none}
+  .topline h1{font-size:28px}
+  .qs-hero h1{font-size:33px}
+  .foot-in{padding:18px 16px}
+}
+@media print{.main{box-shadow:none;border:0;margin:0;width:100%;padding:0}.foot{background:#fff;color:#000}.foot-in,.foot b{color:#000}}
+h3{font-family:var(--f-body)}
+.brand img{width:44px;height:44px}
+@media (max-width:760px){.brand img{width:38px;height:38px}}

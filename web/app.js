@@ -898,8 +898,7 @@
           <li>Você escolhe: aviso na hora, resumo por dia ou resumo por semana</li>
         </ul>
         <button class="btn primary" data-acao="assinar" style="width:100%">Assinar</button>
-        <p class="small muted" id="assinar-msg" role="status" style="margin:10px 0 0">Você vai para a página segura do Asaas colocar o cartão. Nos 7 primeiros dias nada é cobrado; depois, R$ 9,99 por mês até você cancelar.</p>
-        <p class="small" style="margin:6px 0 0"><button class="btn sm" data-acao="assinar-pix" type="button">Prefiro Pix ou boleto</button></p>
+        <p class="small muted" id="assinar-msg" role="status" style="margin:10px 0 0"></p>
       </section>`;
     }
     const novas = lista.filter(ehNovidade);
@@ -1024,8 +1023,7 @@
       <h2>Receba atualizações na hora de novas licitações que combinam com a sua empresa</h2>
       <p>Você diz o que vende e onde atua. Quando aparecer uma compra nova para você, chega um e-mail, sem precisar entrar no site.</p>
       <button class="btn primary grande" data-acao="assinar">Assinar</button>
-      <p class="small muted" id="assinar-msg" role="status" style="margin:10px 0 0">Você vai para a página segura do Asaas colocar o cartão. Nos 7 primeiros dias nada é cobrado; depois, R$ 9,99 por mês até você cancelar.</p>
-        <p class="small" style="margin:6px 0 0"><button class="btn sm" data-acao="assinar-pix" type="button">Prefiro Pix ou boleto</button></p>
+      <p class="small muted" id="assinar-msg" role="status" style="margin:10px 0 0"></p>
     </aside>`;
     return `
     <section class="qs-hero${planoCard ? "" : " sem-plano"}">

@@ -387,3 +387,4 @@ h3{font-family:var(--f-body)}
 .nav a.nav-cta{padding:6px 12px;margin-left:6px}
 @media (max-width:1180px){.nav{flex-wrap:wrap}}
 @media (max-width:760px){.nav{flex-wrap:nowrap;overflow-x:auto}}
+#assinar-msg:empty{display:none}

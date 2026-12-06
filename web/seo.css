@@ -1,0 +1,11 @@
+.seo-topo{display:flex;gap:16px;flex-wrap:wrap;align-items:center;justify-content:space-between;padding:14px 16px;background:#fff;border-bottom:1px solid #d7e3dc}
+.seo-topo nav{display:flex;gap:14px;flex-wrap:wrap}
+.seo-main{max-width:820px;margin:0 auto;padding:24px 16px 40px;background:#fff}
+.seo-main h1{margin:0 0 10px}.seo-main h2{margin:28px 0 8px}
+.seo-intro{max-width:70ch}
+.seo-lista{padding-left:20px}.seo-lista li{margin-bottom:18px}.seo-lista h3{margin:0 0 4px;font-size:1rem}
+.seo-links{columns:2;padding-left:18px}
+.seo-cta{margin:16px 0}.seo-aviso{color:#4b5b55;font-size:.9rem}
+.seo-rodape{max-width:820px;margin:0 auto;padding:16px;font-size:.85rem;color:#4b5b55}
+@media(max-width:560px){.seo-links{columns:1}}
+.seo-marca{display:flex;align-items:center;gap:10px;text-decoration:none}.seo-marca img{border-radius:6px}

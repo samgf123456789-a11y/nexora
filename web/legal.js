@@ -6,9 +6,9 @@ window.NEXORA_LEGAL = {
   TERMOS_VERSAO: "2026-12",
   ATUALIZADO_EM: "4 de dezembro de 2026",
   RASCUNHO: true,
-  EMPRESA: "",              // razão social ou seu nome completo, ex.: "Maria Souza ME"
-  CNPJ: "",                 // ex.: "12.345.678/0001-90" (ou CPF, se ainda não tiver CNPJ)
-  ENDERECO: "",             // cidade/UF ou endereço completo
-  ENCARREGADO_NOME: "",     // quem responde pelos dados pessoais (pode ser você mesmo)
-  EMAIL_PRIVACIDADE: ""     // se vazio, usa o CONTATO_EMAIL do config.js
+  EMPRESA: "Avanço Licitações",              // razão social ou seu nome completo, ex.: "Maria Souza ME"
+  CNPJ: "Em processo de abertura",                 // ex.: "12.345.678/0001-90" (ou CPF, se ainda não tiver CNPJ)
+  ENDERECO: "São Paulo/SP",             // cidade/UF ou endereço completo
+  ENCARREGADO_NOME: "Samuel",     // quem responde pelos dados pessoais (pode ser você mesmo)
+  EMAIL_PRIVACIDADE: "ferramentalicitacoes@gmail.com"     // se vazio, usa o CONTATO_EMAIL do config.js
 };

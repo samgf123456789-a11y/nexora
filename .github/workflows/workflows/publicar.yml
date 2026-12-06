@@ -1,0 +1,160 @@
+name: Coletar e publicar o site
+
+# Duas rotinas:
+#  - TODO DIA às 06h (Brasília): coleta completa de todas as compras abertas (leva ~1 hora).
+#  - DE HORA EM HORA: coleta leve, só o que foi publicado nas últimas 24h, somada ao que já se sabe.
+# O resultado fica guardado no "cache" do GitHub entre uma execução e outra, então nada é gravado
+# no repositório e ele não cresce. Compras novas ganham a marca "Nova" no site.
+#
+# Segurança: o trabalho está dividido em duas etapas. Quem coleta dados da internet só pode LER o
+# repositório. Quem publica o site é uma etapa separada, com a única permissão de publicar.
+
+on:
+  schedule:
+    - cron: "13 9 * * *"   # ~06h em Brasília: coleta completa (fora da hora cheia, que o GitHub costuma pular)
+    - cron: "47 * * * *"   # a cada hora (minuto 47): coleta leve
+  workflow_dispatch:
+    inputs:
+      completa:
+        description: "Forçar a coleta completa (leva ~1 hora)"
+        type: boolean
+        default: false
+  push:
+    branches: [main]       # republica quando você muda algum arquivo
+
+permissions: {}            # nada por padrão; cada etapa pede só o que precisa
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  coletar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    permissions:
+      contents: read       # só leitura do repositório
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # Memória entre execuções: restaura o último JSON e, ao final, guarda o novo.
+      - name: Restaurar dados da última execução
+        uses: actions/cache@v4
+        with:
+          path: |
+            web/data/oportunidades.json
+            web/data/precos.json
+          key: dados-${{ github.run_id }}
+          restore-keys: dados-
+
+      - name: Escolher o tipo de coleta
+        id: modo
+        env:
+          EVENTO: ${{ github.event_name }}
+          AGENDA: ${{ github.event.schedule }}
+          FORCAR: ${{ github.event.inputs.completa }}
+        run: |
+          COMPLETA=false
+          if [ "$EVENTO" = "schedule" ] && [ "$AGENDA" = "13 9 * * *" ]; then COMPLETA=true; fi
+          if [ "$FORCAR" = "true" ]; then COMPLETA=true; fi
+          # Sem memória (cache apagado), a coleta leve junta os últimos 7 dias e o site sobe rápido.
+          # A completa só roda na agenda das 06h ou quando você pedir: assim um simples envio de arquivo nunca trava.
+          DIAS=1
+          if ! grep -q '"ultima_completa_em":"' web/data/oportunidades.json 2>/dev/null; then DIAS=7; fi
+          echo "dias=$DIAS" >> "$GITHUB_OUTPUT"
+          # Quando você só sobe um arquivo, não precisa coletar de novo: publica o que já está guardado (leva ~1 minuto).
+          PULAR=false
+          if [ "$EVENTO" = "push" ] && [ "$COMPLETA" = "false" ] && [ -s web/data/oportunidades.json ] && [ "$(wc -c < web/data/oportunidades.json)" -gt 2000 ]; then PULAR=true; fi
+          echo "pular=$PULAR" >> "$GITHUB_OUTPUT"
+          echo "completa=$COMPLETA" >> "$GITHUB_OUTPUT"
+          echo "Coleta completa: $COMPLETA"
+
+      # Se o PNCP recusar a coleta, o site é publicado mesmo assim com os dados que já estavam
+      # guardados. A hora "atualizada em" na tela mostra se ficou velho.
+      - name: Coleta completa (Brasil todo)
+        id: completa
+        if: steps.modo.outputs.completa == 'true'
+        continue-on-error: true
+        timeout-minutes: 105
+        run: python collector/pncp_collector.py --modo abertas --memoria --limite-minutos 95
+
+      - name: Coleta leve (publicadas nas últimas 24h)
+        id: leve
+        if: steps.modo.outputs.completa != 'true' && steps.modo.outputs.pular != 'true'
+        continue-on-error: true
+        timeout-minutes: 30
+        run: python collector/pncp_collector.py --modo publicacao --dias ${{ steps.modo.outputs.dias }} --memoria --limite-minutos 25
+
+      # Detecta editais alterados (prazo, situação, valor) para avisar quem acompanha. Roda a cada 3 horas, na coleta leve.
+      - name: Editais alterados nas últimas 24h
+        if: steps.modo.outputs.completa != 'true' && steps.modo.outputs.pular != 'true'
+        continue-on-error: true
+        timeout-minutes: 25
+        run: |
+          if [ $(( $(date -u +%H) % 3 )) -eq 0 ]; then
+            python collector/pncp_collector.py --modo atualizacao --dias 1 --memoria --limite-minutos 20
+          else
+            echo "Fora do horário das alterações (a cada 3 horas)."
+          fi
+
+      # Uma vez por dia: contratos recentes (quem ganhou) e preços unitários pagos. Se falhar, vale o que já existia.
+      - name: Preços pagos e fornecedores vencedores
+        if: steps.modo.outputs.completa == 'true'
+        continue-on-error: true
+        timeout-minutes: 15
+        run: python collector/pncp_precos.py
+
+      # Alertas por e-mail para quem tem plano pago. Sem os segredos configurados, não faz nada.
+      - name: Enviar alertas por e-mail
+        if: steps.modo.outputs.pular != 'true'
+        continue-on-error: true
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          DESCADASTRO_SEGREDO: ${{ secrets.DESCADASTRO_SEGREDO }}
+          ALERTA_REMETENTE: ${{ secrets.ALERTA_REMETENTE }}
+          SITE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
+        run: python collector/enviar_alertas.py web/data/oportunidades.json
+
+      - name: Avisar se a coleta falhou
+        if: steps.completa.outcome == 'failure' || steps.leve.outcome == 'failure'
+        run: echo "::warning::A coleta do PNCP falhou. O site foi publicado com os dados anteriores."
+
+      # Remove da cópia pública arquivos soltos (como "app (1).js") e BLOQUEIA a publicação se achar uma chave secreta.
+      # Páginas públicas para o Google (licitações por categoria e estado, guias, sitemap). Se falhar, o site sai sem elas.
+      - name: Gerar páginas para o Google
+        continue-on-error: true
+        env:
+          SITE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
+        run: python collector/gerar_seo.py web/data/oportunidades.json web
+
+      - name: Conferir o que vai ao ar
+        run: python collector/verificar_publicacao.py web
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web
+
+  publicar:
+    needs: coletar
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      pages: write         # publicar o site
+      id-token: write      # comprovar a origem da publicação
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4
